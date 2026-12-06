@@ -1053,7 +1053,8 @@ nav.nav>*{pointer-events:auto}
       const data = await parseJsonSafe(res);
       if (!res.ok || typeof data.mongodb !== "string") {
         dbDot.className = "db-dot disconnected";
-        dbText.textContent = "Backend Not Connected";
+        dbText.textContent = !res.ok ? ("Backend Error (HTTP " + res.status + ")") : "Backend Not Connected";
+        if (dbPill) dbPill.title = data.detail || ("HTTP " + res.status);
         if (backendUrlBtn) backendUrlBtn.classList.remove("view-hidden");
         return;
       }
