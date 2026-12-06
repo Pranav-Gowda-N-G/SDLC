@@ -58,7 +58,7 @@ app = FastAPI(title="SDLC File Vault")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=_extra_origins,
-    allow_origin_regex=r"^(https?://(localhost|127\.0\.0\.1)(:\d+)?|https://[a-zA-Z0-9.-]+\.netlify\.app|null)$",
+    allow_origin_regex=r"^(https?://(localhost|127\.0\.0\.1)(:\d+)?|https://[a-zA-Z0-9.-]+\.(netlify|vercel)\.app|null)$",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
