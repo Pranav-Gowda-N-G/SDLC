@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import List, Optional
 from urllib.parse import quote
 
+import certifi
 import gridfs
 from bson import ObjectId
 from bson.errors import InvalidId
@@ -30,8 +31,10 @@ from scanner import (
 BASE_DIR = Path(__file__).resolve().parent
 FRONTEND_FILE = BASE_DIR / "index.html" if (BASE_DIR / "index.html").exists() else BASE_DIR / "TCS"
 
-MONGO_URI = os.getenv("MONGO_URI", "mongodb://localhost:27017")
-MONGO_DB = os.getenv("MONGO_DB", "sdlc_files")
+_RAW_MONGO_ENV = os.getenv("MONGO_URI", "").strip().strip('"').strip("'")
+MONGO_URI_CONFIGURED = bool(_RAW_MONGO_ENV)
+MONGO_URI = _RAW_MONGO_ENV or "mongodb://localhost:27017"
+MONGO_DB = os.getenv("MONGO_DB", "sdlc_files").strip() or "sdlc_files"
 MAX_FILE_BYTES = 25 * 1024 * 1024  # 25 MB per file
 SESSION_TTL_DAYS = 7
 SESSION_COOKIE_NAME = "sdlc_session"
@@ -44,13 +47,28 @@ REPORT_CATEGORY = "report"
 VALID_LIST_CATEGORIES = {"docs", "code", REPORT_CATEGORY}
 ALL_ALLOWED_EXTENSIONS = ALLOWED_EXTENSIONS["docs"] | ALLOWED_EXTENSIONS["code"]
 
-client = MongoClient(MONGO_URI, serverSelectionTimeoutMS=3000)
-db = client[MONGO_DB]
-fs = gridfs.GridFS(db)
-users_col = db["users"]
-sessions_col = db["sessions"]
-reports_col = db["scan_reports"]
-uploads_col = db["user_uploads"]
+_mongo_kwargs = {"serverSelectionTimeoutMS": 5000}
+if MONGO_URI.startswith("mongodb+srv://") or "tls=true" in MONGO_URI.lower() or "ssl=true" in MONGO_URI.lower():
+    _mongo_kwargs["tlsCAFile"] = certifi.where()
+
+_client_init_error: Optional[str] = None
+try:
+    client = MongoClient(MONGO_URI, **_mongo_kwargs)
+    db = client[MONGO_DB]
+    fs = gridfs.GridFS(db)
+    users_col = db["users"]
+    sessions_col = db["sessions"]
+    reports_col = db["scan_reports"]
+    uploads_col = db["user_uploads"]
+except Exception as exc:
+    _client_init_error = f"{type(exc).__name__}: {exc}"
+    client = None
+    db = None
+    fs = None
+    users_col = None
+    sessions_col = None
+    reports_col = None
+    uploads_col = None
 
 _extra_origins = [o.strip() for o in os.getenv("CORS_ALLOW_ORIGINS", "").split(",") if o.strip()]
 
@@ -107,12 +125,17 @@ def _hash_token(token: str) -> str:
 
 
 def _ensure_mongo() -> None:
+    if _client_init_error or client is None:
+        raise HTTPException(
+            status_code=503,
+            detail=f"MongoDB client error: {_client_init_error or 'not initialized'}",
+        )
     try:
         client.admin.command("ping")
     except PyMongoError as exc:
         raise HTTPException(
             status_code=503,
-            detail=f"MongoDB is not reachable at {MONGO_URI}: {exc}",
+            detail=f"MongoDB is not reachable: {exc}",
         ) from exc
 
 
@@ -147,6 +170,8 @@ def _extract_token(
 
 
 def _lookup_session_username(token: str) -> Optional[str]:
+    if sessions_col is None:
+        return None
     session = sessions_col.find_one({"token_hash": _hash_token(token)})
     if not session:
         return None
@@ -214,11 +239,28 @@ def serve_frontend() -> HTMLResponse:
 
 @app.get("/api/health")
 def health_check() -> dict:
+    if _client_init_error or client is None:
+        return {
+            "status": "degraded",
+            "mongodb": "disconnected",
+            "uri_configured": MONGO_URI_CONFIGURED,
+            "detail": _client_init_error or "MongoDB client failed to initialize.",
+        }
     try:
         client.admin.command("ping")
-        return {"status": "ok", "mongodb": "connected", "database": MONGO_DB}
+        return {
+            "status": "ok",
+            "mongodb": "connected",
+            "database": MONGO_DB,
+            "uri_configured": MONGO_URI_CONFIGURED,
+        }
     except PyMongoError as exc:
-        return {"status": "degraded", "mongodb": "disconnected", "detail": str(exc)}
+        return {
+            "status": "degraded",
+            "mongodb": "disconnected",
+            "uri_configured": MONGO_URI_CONFIGURED,
+            "detail": str(exc),
+        }
 
 
 @app.post("/api/auth/register")

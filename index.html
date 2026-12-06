@@ -855,6 +855,7 @@ nav.nav>*{pointer-events:auto}
   const logoutBtn = document.getElementById("logout-btn");
   const currentUserLabel = document.getElementById("current-user-label");
 
+  const dbPill = document.getElementById("db-pill");
   const dbDot = document.getElementById("db-dot");
   const dbText = document.getElementById("db-text");
   const backendUrlBtn = document.getElementById("backend-url-btn");
@@ -1058,7 +1059,18 @@ nav.nav>*{pointer-events:auto}
       }
       const ok = data.mongodb === "connected";
       dbDot.className = ok ? "db-dot connected" : "db-dot disconnected";
-      dbText.textContent = ok ? "MongoDB Connected" : "MongoDB Offline";
+      if (ok) {
+        dbText.textContent = "MongoDB Connected";
+        if (dbPill) dbPill.title = "MongoDB connected (" + (data.database || "sdlc_files") + ")";
+      } else {
+        const isRemote = window.location.hostname && window.location.hostname !== "localhost" && window.location.hostname !== "127.0.0.1";
+        if (data.uri_configured === false && isRemote && !API_BASE) {
+          dbText.textContent = "MongoDB Offline (Set MONGO_URI)";
+        } else {
+          dbText.textContent = "MongoDB Offline";
+        }
+        if (dbPill) dbPill.title = data.detail || "MongoDB is not connected";
+      }
       if (backendUrlBtn) backendUrlBtn.classList.add("view-hidden");
     } catch {
       dbDot.className = "db-dot disconnected";
