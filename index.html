@@ -1,0 +1,2150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SDLC Compliance Solution</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#10291a;
+  --ink2:#2c4434;
+  --mist:#e7ebe8;
+  --paper:#f6f7f4;
+  --lime:#c6f35c;
+  --lime2:#a9dd3a;
+  --glass:rgba(244,247,243,.16);
+  --line:rgba(255,255,255,.28);
+  --sans:"Inter Tight","Helvetica Neue",Arial,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--mist);font-family:var(--sans);color:var(--ink);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+button,input,select,textarea{font-family:inherit}
+
+.mono{font-family:var(--mono);text-transform:uppercase;letter-spacing:.14em;font-size:11px}
+.chip{display:inline-flex;align-items:center;justify-content:center;height:22px;padding:0 9px;background:var(--lime);color:var(--ink);border-radius:3px;font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;font-weight:500}
+.view-hidden{display:none !important}
+
+/* Fixed Navigation */
+nav.nav{
+  position:fixed;top:0;left:0;right:0;z-index:50;
+  display:grid;grid-template-columns:1fr auto 1fr;align-items:center;
+  padding:22px 34px;pointer-events:none;
+}
+nav.nav>*{pointer-events:auto}
+.brand{display:inline-flex;align-items:center;gap:9px;font-weight:600;font-size:21px;letter-spacing:-.02em;justify-self:start}
+.brand svg{width:26px;height:26px;display:block}
+.menu{display:flex;align-items:center;gap:30px;justify-self:center}
+.menu a{
+  display:inline-flex;align-items:center;gap:7px;
+  font-family:var(--mono);font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;
+  transition:color .25s ease;
+}
+.menu a:hover{color:var(--lime2)}
+.chev{
+  width:6px;height:6px;border-right:1.3px solid currentColor;border-bottom:1.3px solid currentColor;
+  transform:translateY(-2px) rotate(45deg);display:inline-block;
+}
+.cta{
+  justify-self:end;display:inline-flex;align-items:center;gap:12px;
+  font-family:var(--mono);font-size:11.5px;letter-spacing:.16em;text-transform:uppercase;
+}
+.cta .sq{
+  width:20px;height:20px;border-radius:3px;background:var(--lime);color:var(--ink);
+  display:inline-flex;align-items:center;justify-content:center;font-size:14px;line-height:1;
+  transition:transform .3s cubic-bezier(.2,.8,.2,1);
+}
+.cta:hover .sq{transform:translateX(3px)}
+
+/* Background Stage (fixed around viewport, zero blank scroll space) */
+.stage{position:fixed;inset:0;z-index:0;width:100%;height:100vh;overflow:hidden;background:#dfe3e0}
+.cam{position:absolute;inset:-6% -3% -3%;will-change:transform;transition:filter .9s ease}
+.cam canvas,.cam .plate,.cam .bg-vid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.cam .plate{transition:opacity .95s cubic-bezier(.22,.8,.2,1)}
+.cam .bg-vid{opacity:0;pointer-events:none;transition:opacity .75s ease}
+.cam .bg-vid.active{opacity:1}
+.stage.stone-phase-1 .cam .plate{opacity:.88}
+.stage.stone-transitioned .cam .plate,.stage.stone-transitioned .camF{opacity:0}
+.camF{transition:opacity .95s cubic-bezier(.22,.8,.2,1)}
+.mist{
+  position:absolute;inset:-10%;pointer-events:none;
+  background:
+    radial-gradient(40% 30% at 20% 80%,rgba(255,255,255,.55),transparent 70%),
+    radial-gradient(35% 25% at 85% 30%,rgba(255,255,255,.4),transparent 70%);
+  animation:drift 18s ease-in-out infinite alternate;
+}
+@keyframes drift{from{transform:translate3d(0,0,0)}to{transform:translate3d(4%,-2%,0)}}
+
+/* Front Cutout */
+.camF{pointer-events:none}
+.camF img{
+  position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;
+  -webkit-mask-image:linear-gradient(90deg,transparent 25%,#000 27.5%,#000 71.5%,transparent 74%);
+  mask-image:linear-gradient(90deg,transparent 25%,#000 27.5%,#000 71.5%,transparent 74%);
+}
+
+/* Floating Rocks */
+.rock{position:absolute;overflow:hidden;pointer-events:auto;cursor:grab;z-index:5;user-select:none;-webkit-user-select:none;touch-action:none}
+.rock.dragging{cursor:grabbing}
+.rock .bob{position:absolute;inset:0;animation:bob 7s ease-in-out infinite alternate;pointer-events:none}
+.rock img{position:absolute;max-width:none;height:auto;display:block}
+.rk1{left:4%;top:15%;width:8.5vw;aspect-ratio:260/295}
+.rk1 .bob{animation-duration:6s}
+.rk1 img{width:461.53846%;left:-11.53846%;top:-67.79661%}
+.rk3{left:79%;top:56%;width:14vw;aspect-ratio:265/270}
+.rk3 .bob{animation-duration:8.5s;animation-delay:-3s}
+.rk3 img{width:452.83019%;left:-337.73585%;top:-88.88889%}
+@keyframes bob{from{transform:translateY(-1.2%) rotate(-1.2deg)}to{transform:translateY(1.6%) rotate(1.4deg)}}
+
+/* Centered Workspace over Floating Rock */
+.workspace-wrap{
+  position:relative;z-index:10;min-height:100vh;width:100%;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:82px 24px 36px;gap:18px;pointer-events:none;
+}
+.workspace-wrap>*{pointer-events:auto}
+.hero-title-wrap{text-align:center;max-width:760px}
+.hero-title-wrap h1{
+  margin-top:10px;font-weight:600;font-size:clamp(30px,4vw,54px);
+  line-height:1;letter-spacing:-.035em;color:var(--ink);
+  text-shadow:0 2px 24px rgba(255,255,255,.92);
+}
+.workspace-meta{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:10px}
+.db-pill{
+  display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border-radius:6px;
+  background:rgba(246,247,244,.88);backdrop-filter:blur(10px);
+  border:1px solid #d5dcd6;font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;
+}
+.db-dot{width:8px;height:8px;border-radius:50%;background:#94a3b8}
+.db-dot.connected{background:#3f8a14}
+.db-dot.disconnected{background:#b91c1c}
+
+.auth-shell{
+  width:100%;max-width:460px;
+  background:rgba(16,41,26,.20);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  color:#fff;border:1px solid rgba(255,255,255,.50);border-radius:16px;padding:24px 26px;
+  box-shadow:0 20px 56px rgba(16,41,26,.16);
+}
+.auth-panel{width:100%}
+.auth-mode-tabs{
+  display:grid;grid-template-columns:1fr 1fr;gap:8px;background:rgba(16,41,26,.28);border:1px solid rgba(255,255,255,.26);padding:4px;border-radius:8px;margin-bottom:16px;
+}
+.auth-mode-btn{
+  border:none;background:transparent;color:#fff;text-shadow:0 1px 4px rgba(10,26,16,.65);font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;
+  padding:9px 10px;border-radius:6px;cursor:pointer;transition:all .2s ease;
+}
+.auth-mode-btn.active{background:var(--lime);color:var(--ink);font-weight:500;text-shadow:none}
+.form-group{margin-bottom:14px}
+.form-label{display:block;font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:#fff;font-weight:600;text-shadow:0 1px 6px rgba(10,26,16,.85);margin-bottom:6px}
+.input-wrap{position:relative;display:flex;align-items:center}
+.auth-input{
+  width:100%;background:rgba(16,41,26,.34);border:1px solid rgba(255,255,255,.42);border-radius:7px;
+  color:#fff;font-size:14px;padding:11px 12px;outline:none;
+}
+.auth-input::placeholder{color:rgba(255,255,255,.70)}
+.auth-input:focus{border-color:var(--lime);background:rgba(16,41,26,.48)}
+.input-wrap .auth-input{padding-right:64px}
+.toggle-pw{
+  position:absolute;right:8px;border:none;background:transparent;color:var(--lime);
+  font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;padding:4px 6px;
+}
+.auth-actions-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px}
+.lime-btn{
+  border:none;background:var(--lime);color:var(--ink);font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-weight:500;
+  padding:11px 18px;border-radius:6px;cursor:pointer;transition:background .2s ease;
+}
+.lime-btn:hover:not(:disabled){background:var(--lime2)}
+.lime-btn:disabled{opacity:.55;cursor:not-allowed}
+.ghost-dark-btn{
+  border:1px solid rgba(255,255,255,.46);background:rgba(16,41,26,.30);color:#fff;font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;
+  padding:10px 14px;border-radius:6px;cursor:pointer;
+}
+.ghost-dark-btn:hover{background:rgba(16,41,26,.52)}
+.auth-status{margin-top:12px;font-size:13px;min-height:18px;color:#fff;text-shadow:0 1px 6px rgba(10,26,16,.85)}
+.auth-status.error{color:#fca5a5}
+.auth-status.success{color:var(--lime)}
+
+.vault-shell{
+  width:100%;max-width:1100px;
+  background:rgba(246,247,244,.68);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  border:1px solid rgba(255,255,255,.62);border-radius:16px;padding:24px;
+  box-shadow:0 24px 60px rgba(16,41,26,.16);
+}
+.vault-tabs{
+  display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;
+  border-bottom:1px solid #dde3dd;padding-bottom:14px;margin-bottom:20px;
+}
+.vault-tab-row{display:flex;gap:8px;flex-wrap:wrap}
+.scan-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:stretch}
+.scan-box{
+  background:#fff;border:1.5px solid #d5dcd6;border-radius:12px;padding:20px;min-height:360px;
+  display:flex;flex-direction:column;gap:12px;transition:border-color .2s ease;
+}
+.scan-box:hover{border-color:var(--ink)}
+.scan-box-header{display:flex;align-items:center;gap:10px}
+.step-badge{
+  width:28px;height:28px;border-radius:6px;background:var(--ink);color:var(--lime);
+  font-family:var(--mono);font-size:11px;font-weight:500;display:inline-flex;align-items:center;justify-content:center;flex:none;
+}
+.scan-box-title{font-size:16px;font-weight:500;color:var(--ink)}
+.scan-box-sub{font-size:13px;color:#4a5a4f}
+.scan-dropzone{
+  flex:1;min-height:180px;border:1.5px dashed #b9c4ba;border-radius:10px;background:var(--paper);
+  padding:22px 16px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px;cursor:pointer;
+  transition:border-color .2s ease,background-color .2s ease;
+}
+.scan-dropzone:hover,.scan-dropzone.dragover{border-color:var(--ink);background:#edf2ec}
+.scan-dropzone-icon{
+  padding:6px 10px;border-radius:5px;background:var(--lime);color:var(--ink);font-family:var(--mono);font-size:11.5px;font-weight:500;
+}
+.pill-row{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin-top:4px}
+.ext-pill{
+  font-family:var(--mono);font-size:10px;letter-spacing:.1em;padding:3px 8px;border-radius:4px;
+  background:#fff;border:1px solid #d5dcd6;color:var(--ink);
+}
+.selected-list{display:flex;flex-direction:column;gap:6px}
+.selected-item{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  background:var(--paper);border:1px solid #dde3dd;border-radius:7px;padding:7px 10px;font-size:13px;
+}
+.scan-stored-wrap{margin-top:auto;display:flex;flex-direction:column;gap:6px}
+.stored-label{font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#5a6c5f}
+.scan-select{width:100%;border:1px solid #d5dcd6;border-radius:7px;background:#fff;color:var(--ink);font-size:13px;padding:9px 10px}
+.stored-checklist{
+  min-height:74px;max-height:120px;overflow-y:auto;border:1px solid #dde3dd;border-radius:7px;background:#fff;
+  padding:8px 10px;display:flex;flex-direction:column;gap:6px;font-size:13px;
+}
+.stored-check-item{display:flex;align-items:center;gap:8px;color:var(--ink)}
+
+.scan-actions{
+  margin-top:18px;padding:14px 16px;border-radius:10px;background:#fff;border:1px solid #dde3dd;
+  display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
+}
+.status{
+  flex:1 1 260px;font-size:13.5px;color:var(--ink2);background:var(--paper);border:1px solid #e3e8e3;border-radius:7px;padding:8px 12px;
+}
+.status.error{color:#991b1b;background:#fef2f2;border-color:#fecaca}
+.status.success{color:#2f5e0c;background:#f0fae0;border-color:#c6f35c}
+
+.danger-btn{
+  border:1px solid #fecaca;background:#fef2f2;color:#991b1b;font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;
+  padding:5px 10px;border-radius:5px;cursor:pointer;
+}
+.report-container{margin-top:20px;padding-top:18px;border-top:1px solid #dde3dd;display:flex;flex-direction:column;gap:16px}
+.report-kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.report-section{background:#fff;border:1px solid #dde3dd;border-radius:10px;padding:14px}
+.report-section h4{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#5a6c5f;margin-bottom:10px}
+.report-items{display:flex;flex-direction:column;gap:8px;max-height:240px;overflow-y:auto}
+.report-item{border-radius:8px;padding:10px 12px;font-size:13.5px;border:1px solid #e3e8e3;background:var(--paper)}
+.report-item.present{border-color:#c6f35c;background:#f5fce8}
+.report-item.missing{border-color:#fecaca;background:#fef2f2}
+.file-sub{font-family:var(--mono);font-size:10.5px;color:#5a6c5f;margin-top:4px}
+.severity-badge{
+  display:inline-block;font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;
+  padding:2px 7px;border-radius:4px;margin-right:6px;
+}
+.sev-High{background:#fee2e2;color:#991b1b}
+.sev-Medium{background:#fef3c7;color:#92400e}
+.sev-Low,.sev-Info{background:#e6f4d4;color:#356309}
+.vault-toolbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.file-list{display:flex;flex-direction:column;gap:8px;max-height:300px;overflow-y:auto}
+.file-row{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  background:#fff;border:1px solid #dde3dd;border-radius:9px;padding:10px 14px;
+}
+.file-name{font-size:14px;font-weight:500;color:var(--ink)}
+.file-actions{display:flex;gap:8px;align-items:center}
+.empty-state{
+  text-align:center;color:#5a6c5f;font-size:13.5px;padding:24px 12px;border:1px dashed #c8d1c9;border-radius:9px;background:#fff;
+}
+
+.pill-btn{
+  font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;
+  padding:8px 14px;border-radius:4px;border:1px solid #d5dcd6;background:var(--paper);color:var(--ink);
+  cursor:pointer;transition:all .2s ease;
+}
+.pill-btn:hover,.pill-btn.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+.pill-btn.lime{background:var(--lime);border-color:var(--lime);color:var(--ink);font-weight:500}
+
+/* Innovative Floating Gemini Dock, Orb Visualizer & Ambient Music */
+.ai-dock{
+  position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:35;
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;
+  padding:7px 12px 7px 8px;border-radius:99px;
+  background:rgba(246,247,244,.72);color:var(--ink);
+  backdrop-filter:blur(18px) saturate(1.25);-webkit-backdrop-filter:blur(18px) saturate(1.25);
+  border:1px solid rgba(255,255,255,.78);
+  box-shadow:0 16px 42px rgba(16,41,26,.16),inset 0 1px 0 rgba(255,255,255,.8);
+  touch-action:none;cursor:grab;user-select:none;
+}
+.ai-dock.dragging,.ai-drawer.dragging,.ai-head.dragging{cursor:grabbing}
+.ai-dock.moved{bottom:auto;right:auto;transform:none}
+.drag-grip{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:14px;height:20px;flex:none;cursor:grab;opacity:.45;
+  background-image:radial-gradient(circle,var(--ink) 1.3px,transparent 1.3px);
+  background-size:5px 5px;background-position:center;border-radius:4px;
+  transition:opacity .15s ease;
+}
+.drag-grip:hover{opacity:.85}
+.ai-orb-btn{
+  display:inline-flex;align-items:center;gap:10px;
+  padding:4px 12px 4px 5px;border-radius:99px;border:none;
+  background:var(--ink);color:#fff;cursor:pointer;
+  font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;
+  transition:transform .2s ease,box-shadow .2s ease;
+}
+.ai-orb-btn:hover{transform:translateY(-1px);box-shadow:0 8px 20px rgba(16,41,26,.24)}
+.ai-orb{
+  position:relative;width:28px;height:28px;border-radius:50%;
+  background:radial-gradient(circle at 32% 32%,#e8ff9c 0%,#c6f35c 45%,#2c6b42 100%);
+  box-shadow:0 0 14px rgba(198,243,92,.75);
+  animation:orbFloat 4s ease-in-out infinite;flex:none;
+}
+.ai-orb::after{
+  content:"";position:absolute;inset:-4px;border-radius:50%;
+  border:1.5px solid rgba(198,243,92,.55);
+  animation:orbRing 2.6s ease-out infinite;
+}
+.ai-orb.active{animation:orbFloat 1.2s ease-in-out infinite;box-shadow:0 0 22px rgba(198,243,92,.98)}
+.ai-orb.listening{background:radial-gradient(circle at 32% 32%,#fecaca 0%,#ef4444 65%,#7f1d1d 100%);box-shadow:0 0 20px rgba(239,68,68,.85)}
+@keyframes orbFloat{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+@keyframes orbRing{0%{transform:scale(.85);opacity:.9}100%{transform:scale(1.45);opacity:0}}
+
+.ai-wave{display:inline-flex;align-items:center;gap:2.5px;height:14px}
+.ai-wave span{
+  display:block;width:2.5px;height:4px;border-radius:2px;background:var(--lime);
+  transition:height .18s ease;
+}
+.ai-wave.anim span{animation:waveBar .75s ease-in-out infinite alternate}
+.ai-wave.anim span:nth-child(2){animation-delay:.12s}
+.ai-wave.anim span:nth-child(3){animation-delay:.24s}
+.ai-wave.anim span:nth-child(4){animation-delay:.36s}
+.ai-wave.anim span:nth-child(5){animation-delay:.48s}
+@keyframes waveBar{0%{height:4px}100%{height:14px}}
+
+.dock-div{width:1px;height:20px;background:rgba(16,41,26,.14)}
+.dock-btn{
+  border:1px solid rgba(16,41,26,.14);background:rgba(255,255,255,.55);color:var(--ink);
+  font-family:var(--mono);font-size:10px;letter-spacing:.09em;text-transform:uppercase;
+  padding:6px 11px;border-radius:99px;cursor:pointer;transition:all .18s ease;
+}
+.dock-btn:hover,.dock-btn.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.dock-btn.listening{background:#ef4444;border-color:#ef4444;color:#fff}
+.bgm-select{
+  height:28px;padding:0 10px;border-radius:99px;border:1px solid rgba(16,41,26,.14);
+  background:rgba(255,255,255,.6);color:var(--ink);
+  font-family:var(--mono);font-size:10px;letter-spacing:.06em;text-transform:uppercase;
+  outline:none;cursor:pointer;
+}
+.bgm-vol{width:56px;accent-color:#4f8a12;cursor:pointer}
+
+.ai-drawer{
+  position:fixed;left:50%;bottom:82px;transform:translateX(-50%);z-index:40;
+  width:min(490px,calc(100vw - 24px));max-height:min(540px,calc(100vh - 120px));
+  display:none;flex-direction:column;
+  background:rgba(246,247,244,.82);color:var(--ink);
+  backdrop-filter:blur(22px) saturate(1.2);-webkit-backdrop-filter:blur(22px) saturate(1.2);
+  border:1px solid rgba(255,255,255,.85);border-radius:20px;
+  box-shadow:0 28px 80px rgba(16,41,26,.22);overflow:hidden;
+}
+.ai-drawer.open{display:flex;animation:drawerPop .26s cubic-bezier(.2,.8,.2,1)}
+.ai-drawer.moved{bottom:auto;right:auto;transform:none}
+.ai-drawer.moved.open{animation:drawerPopMoved .22s cubic-bezier(.2,.8,.2,1)}
+@keyframes drawerPop{from{opacity:0;transform:translate(-50%,10px) scale(.98)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
+@keyframes drawerPopMoved{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+.ai-head{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+  padding:13px 16px;border-bottom:1px solid rgba(16,41,26,.1);background:rgba(255,255,255,.45);
+  cursor:grab;user-select:none;touch-action:none;
+}
+.ai-title-wrap{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.ai-title{font-family:var(--mono);font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--ink)}
+.ai-lang-pill{
+  font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;
+  padding:3px 8px;border-radius:99px;background:var(--lime);color:var(--ink);font-weight:600;
+}
+.ai-subbar{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:7px 16px;border-bottom:1px solid rgba(16,41,26,.08);
+  font-family:var(--mono);font-size:10px;letter-spacing:.08em;color:var(--ink2);
+}
+.ai-chips{
+  display:flex;align-items:center;gap:6px;flex-wrap:wrap;
+  padding:8px 14px;border-bottom:1px solid rgba(16,41,26,.08);background:rgba(255,255,255,.32);
+}
+.ai-chip{
+  border:1px solid rgba(16,41,26,.14);background:rgba(255,255,255,.7);color:var(--ink2);
+  font-family:var(--mono);font-size:9.5px;letter-spacing:.07em;text-transform:uppercase;
+  padding:4px 9px;border-radius:99px;cursor:pointer;transition:all .18s ease;
+}
+.ai-chip:hover{background:var(--lime);border-color:var(--lime);color:var(--ink)}
+.ai-key-bar{
+  display:none;align-items:center;gap:6px;padding:9px 14px;
+  border-bottom:1px solid rgba(16,41,26,.1);background:rgba(16,41,26,.06);
+}
+.ai-key-bar.open{display:flex}
+.ai-key-bar .auth-input{padding:7px 10px;font-size:12px;flex:1;min-width:0;background:#fff;color:var(--ink);border-color:#c8d1c9}
+.ai-mini-btn{
+  border:1px solid rgba(16,41,26,.18);background:rgba(255,255,255,.72);color:var(--ink);
+  font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;
+  padding:5px 10px;border-radius:99px;cursor:pointer;
+}
+.ai-mini-btn:hover{background:var(--ink);color:#fff;border-color:var(--ink)}
+.ai-mini-btn.listening{background:#ef4444;border-color:#ef4444;color:#fff}
+.ai-messages{
+  flex:1;min-height:175px;overflow-y:auto;padding:14px 16px;
+  display:flex;flex-direction:column;gap:10px;
+}
+.ai-msg{
+  padding:10px 13px;border-radius:12px;font-size:13.5px;line-height:1.48;
+  border:1px solid rgba(16,41,26,.1);background:rgba(255,255,255,.82);color:var(--ink);
+}
+.ai-msg.user{align-self:flex-end;max-width:85%;background:var(--ink);color:#fff;border-color:var(--ink)}
+.ai-msg.bot{align-self:flex-start;max-width:94%}
+.ai-msg-foot{display:flex;justify-content:flex-end;margin-top:7px}
+.ai-form{
+  display:flex;align-items:center;gap:8px;padding:10px 14px;
+  border-top:1px solid rgba(16,41,26,.1);background:rgba(255,255,255,.55);
+}
+.ai-form .auth-input{
+  padding:9px 12px;font-size:13px;flex:1;min-width:0;
+  background:#fff;color:var(--ink);border:1px solid #cbd5cc;
+}
+.ai-form .auth-input::placeholder{color:#6a7a6f}
+
+@media (max-width:820px){
+  nav.nav{padding:16px 18px}
+  .menu{display:none}
+  .rk1{width:18vw}
+  .rk3{width:28vw;top:72%}
+  .workspace-wrap{padding:76px 14px 28px}
+  .scan-grid{grid-template-columns:1fr}
+  .report-kpi-grid{grid-template-columns:repeat(2,1fr)}
+}
+</style>
+</head>
+<body>
+
+<div class="stage" id="stone-stage" aria-hidden="true">
+  <div class="cam">
+    <canvas id="cv"></canvas>
+    <video id="push" class="bg-vid" loop muted playsinline preload="auto" src="https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261106_025717_906b686d-9a9a-4dea-bab4-ae2454f8390e.mp4"></video>
+    <img class="plate" alt="Floating island governance terrain" src="https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261106_031618_8ce6dca1-972d-429d-8d13-bf0691c37848.png&w=2400&q=88">
+    <div class="mist"></div>
+  </div>
+
+  <div class="cam camF">
+    <img alt="" src="https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261106_031657_baaa3380-5ece-482a-a623-a1838fd7653c.png&w=2400&q=90">
+  </div>
+
+  <div class="rock rk1" data-x="-.3" data-y="-.6" data-d="1.3">
+    <div class="bob"><img alt="" src="https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261106_025635_82593f6a-1cf7-41c1-94ac-96fb89ebfd1a.png&w=2400&q=85"></div>
+  </div>
+  <div class="rock rk3" data-x="1" data-y=".55" data-d="1.8">
+    <div class="bob"><img alt="" src="https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261106_025635_82593f6a-1cf7-41c1-94ac-96fb89ebfd1a.png&w=2400&q=85"></div>
+  </div>
+</div>
+
+<main class="workspace-wrap" id="workspace">
+  <div class="hero-title-wrap">
+    <span class="chip">SDLC Intelligence</span>
+    <h1>SDLC Compliance Solution</h1>
+    <div class="workspace-meta">
+      <div class="db-pill">
+        <span class="db-dot" id="db-dot"></span>
+        <span id="db-text">Checking MongoDB...</span>
+      </div>
+      <button class="pill-btn view-hidden" id="logout-btn" type="button">Sign Out (<span id="current-user-label">guest</span>)</button>
+    </div>
+  </div>
+
+  <div class="auth-shell" id="auth-view">
+    <div class="auth-panel">
+      <div class="auth-mode-tabs" role="tablist" aria-label="Authentication mode">
+        <button class="auth-mode-btn active" type="button" data-mode="login" aria-selected="true">Sign In</button>
+        <button class="auth-mode-btn" type="button" data-mode="register" aria-selected="false">Create Account</button>
+      </div>
+      <form id="auth-form" novalidate>
+        <div class="form-group">
+          <label class="form-label" for="auth-username">Username</label>
+          <input class="auth-input" id="auth-username" type="text" minlength="3" maxlength="64" placeholder="e.g. pranav" autocomplete="username" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="auth-password">Password</label>
+          <div class="input-wrap">
+            <input class="auth-input" id="auth-password" type="password" minlength="6" maxlength="128" placeholder="At least 6 characters" autocomplete="current-password" required>
+            <button class="toggle-pw" id="toggle-pw" type="button">Show</button>
+          </div>
+        </div>
+        <div class="auth-actions-row">
+          <button class="lime-btn" id="auth-submit" type="submit" style="flex:1">Sign In</button>
+          <button class="ghost-dark-btn" id="demo-btn" type="button">Preview</button>
+        </div>
+        <div class="auth-status" id="auth-status"></div>
+      </form>
+    </div>
+  </div>
+
+    <div class="vault-shell view-hidden" id="vault-view">
+      <div class="vault-tabs">
+        <div class="vault-tab-row" role="tablist" aria-label="Scanner and MongoDB vault tabs">
+          <button class="pill-btn active" type="button" role="tab" aria-selected="true" data-tab="scan">Scan &amp; Report</button>
+          <button class="pill-btn" type="button" role="tab" aria-selected="false" data-tab="vault">Stored in MongoDB (<span id="vault-count">0</span>)</button>
+        </div>
+      </div>
+
+      <div class="tab-panel active" id="panel-scan" role="tabpanel">
+        <div class="scan-grid">
+          <div class="scan-box">
+            <div class="scan-box-header">
+              <span class="step-badge">01</span>
+              <div>
+                <div class="scan-box-title">Requirement Document</div>
+                <div class="scan-box-sub">PDF or Word (.pdf, .doc, .docx) only</div>
+              </div>
+            </div>
+            <div class="scan-dropzone" id="scan-req-dropzone" tabindex="0">
+              <span class="scan-dropzone-icon">PDF</span>
+              <div style="font-weight:500">Drop requirement doc here or click to browse</div>
+              <div style="font-size:12.5px;color:#4a5a4f">Automatically saved to MongoDB &amp; scanned</div>
+              <div class="pill-row">
+                <span class="ext-pill">.PDF</span>
+                <span class="ext-pill">.DOC</span>
+                <span class="ext-pill">.DOCX</span>
+              </div>
+              <input id="scan-req-file" type="file" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>
+            </div>
+            <div class="selected-list" id="scan-req-preview"></div>
+            <div class="scan-stored-wrap">
+              <div class="stored-label">Or pick a stored requirement doc</div>
+              <select class="scan-select" id="scan-req-select">
+                <option value="">-- Select stored requirement doc --</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="scan-box">
+            <div class="scan-box-header">
+              <span class="step-badge">02</span>
+              <div>
+                <div class="scan-box-title">Project Source Files</div>
+                <div class="scan-box-sub">HTML, C++, Python, JS/TS, or full .ZIP archive</div>
+              </div>
+            </div>
+            <div class="scan-dropzone" id="scan-proj-dropzone" tabindex="0">
+              <span class="scan-dropzone-icon">&lt;/&gt;</span>
+              <div style="font-weight:500">Drop project files or .ZIP here or click to browse</div>
+              <div style="font-size:12.5px;color:#4a5a4f">Checked for requirement coverage &amp; code quality</div>
+              <div class="pill-row">
+                <span class="ext-pill">.HTML</span>
+                <span class="ext-pill">.CPP / .H</span>
+                <span class="ext-pill">.PY / .JS</span>
+                <span class="ext-pill">.ZIP</span>
+              </div>
+              <input id="scan-proj-files" type="file" accept=".html,.htm,.cpp,.cc,.cxx,.c,.h,.hpp,.py,.js,.jsx,.ts,.tsx,.css,.scss,.json,.md,.txt,.sql,.java,.zip" multiple hidden>
+            </div>
+            <div class="selected-list" id="scan-proj-preview"></div>
+            <div class="scan-stored-wrap">
+              <div class="stored-label">Or include stored project files</div>
+              <div class="stored-checklist" id="scan-proj-stored">
+                <span style="color:#5a6c5f">No stored project files yet.</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="scan-actions">
+          <span class="status" id="scan-status">Drop your requirement doc (.pdf/.doc/.docx) and project files, then click Scan.</span>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+            <button class="pill-btn view-hidden" id="download-report-btn" type="button">Download PDF Report</button>
+            <button class="lime-btn" id="run-scan-btn" type="button">Scan &amp; Generate PDF Report</button>
+          </div>
+        </div>
+
+        <div class="report-container view-hidden" id="scan-report"></div>
+      </div>
+
+      <div class="tab-panel view-hidden" id="panel-vault" role="tabpanel">
+        <div class="vault-toolbar">
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="pill-btn active" type="button" data-filter="all">All Files</button>
+            <button class="pill-btn" type="button" data-filter="docs">Requirement Docs</button>
+            <button class="pill-btn" type="button" data-filter="code">Project Files</button>
+            <button class="pill-btn" type="button" data-filter="report">PDF Reports</button>
+          </div>
+          <button class="pill-btn" id="refresh-btn" type="button">Refresh</button>
+        </div>
+        <div class="file-list" id="file-list">
+          <div class="empty-state">No files loaded yet.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<div class="ai-dock" id="ai-dock">
+  <span class="drag-grip" id="ai-dock-grip" title="Drag to move dock (double-click to reset)"></span>
+  <button type="button" class="ai-orb-btn" id="ai-open-btn" title="Open Gemini AI (or drag to move)">
+    <span class="ai-orb" id="ai-orb"></span>
+    <span>Gemini AI</span>
+    <span class="ai-wave" id="ai-wave"><span></span><span></span><span></span><span></span><span></span></span>
+  </button>
+  <button type="button" class="dock-btn" id="dock-mic-btn" title="Quick Voice Ask">Mic</button>
+  <span class="dock-div"></span>
+  <select class="bgm-select" id="bgm-preset" aria-label="Ambient background music">
+    <option value="mist-pad">Mist Pad</option>
+    <option value="zen-chimes">Zen Chimes</option>
+    <option value="soft-rain">Soft Rain</option>
+    <option value="custom">Custom Track...</option>
+  </select>
+  <button type="button" class="dock-btn" id="bgm-pick-btn" style="display:none">Track</button>
+  <input type="file" id="bgm-file-input" accept="audio/*" style="display:none">
+  <input type="range" class="bgm-vol" id="bgm-vol" min="0" max="100" value="26" title="Music volume" aria-label="Music volume">
+  <button type="button" class="dock-btn" id="bgm-toggle-btn" aria-pressed="false">Music: Off</button>
+</div>
+
+<aside class="ai-drawer" id="ai-drawer" aria-label="Gemini AI Assistant">
+  <div class="ai-head" id="ai-drawer-head" title="Drag to move (double-click grip to reset)">
+    <div class="ai-title-wrap">
+      <span class="drag-grip" id="ai-drawer-grip" title="Drag to move (double-click to reset)"></span>
+      <span class="ai-orb" id="ai-drawer-orb" style="width:20px;height:20px"></span>
+      <span class="ai-title">Gemini AI</span>
+      <span class="ai-lang-pill">3.5 Flash-Lite</span>
+    </div>
+    <div style="display:flex;gap:6px">
+      <button type="button" class="ai-mini-btn" id="ai-key-toggle-btn">API Key</button>
+      <button type="button" class="ai-mini-btn" id="ai-stop-btn">Stop</button>
+      <button type="button" class="ai-mini-btn" id="ai-close-btn">Close</button>
+    </div>
+  </div>
+  <div class="ai-subbar">
+    <span id="ai-provider-tag">Gemini Ready</span>
+    <button type="button" class="ai-mini-btn" id="ai-auto-speak-btn">Speak: On</button>
+  </div>
+  <div class="ai-chips" id="ai-chips">
+    <button type="button" class="ai-chip" data-cmd="Move stone">Move Stone</button>
+    <button type="button" class="ai-chip" data-cmd="Open preview">Open Preview</button>
+    <button type="button" class="ai-chip" data-cmd="Open scanner">Open Scanner</button>
+    <button type="button" class="ai-chip" data-cmd="What is SDLC compliance?">What is SDLC?</button>
+  </div>
+  <div class="ai-key-bar" id="ai-key-bar">
+    <input class="auth-input" id="ai-key-input" type="password" placeholder="Paste Gemini API key (AIza...)" autocomplete="off">
+    <button type="button" class="lime-btn" id="ai-key-save-btn" style="padding:7px 11px;font-size:10px">Save</button>
+    <button type="button" class="ai-mini-btn" id="ai-key-clear-btn">Clear</button>
+  </div>
+  <div class="ai-messages" id="ai-messages">
+    <div class="ai-msg bot">
+      <div>Ask Gemini anything by voice or text, or tap a quick command chip above.</div>
+    </div>
+  </div>
+  <form class="ai-form" id="ai-form">
+    <button type="button" class="ai-mini-btn" id="ai-mic-btn" title="Speak your question">Mic</button>
+    <input class="auth-input" id="ai-input" type="text" placeholder="Ask Gemini anything..." autocomplete="off">
+    <button type="submit" class="lime-btn" id="ai-send-btn" style="padding:9px 14px">Send</button>
+  </form>
+</aside>
+
+<script>
+(() => {
+  const stageEl = document.getElementById("stone-stage");
+  const video = document.getElementById("push");
+  const cv = document.getElementById("cv");
+  const cam = document.querySelector(".cam:not(.camF)");
+  const camF = document.querySelector(".camF");
+  const rocks = Array.from(document.querySelectorAll(".rock")).map(el => ({
+    el,
+    x: parseFloat(el.dataset.x || "0"),
+    y: parseFloat(el.dataset.y || "0"),
+    d: parseFloat(el.dataset.d || "1"),
+    dragX: 0,
+    dragY: 0,
+    pulse: 0
+  }));
+
+  function sizeCanvas() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    const w = Math.max(1, Math.round(cv.clientWidth * dpr));
+    const h = Math.max(1, Math.round(cv.clientHeight * dpr));
+    if (cv.width !== w || cv.height !== h) {
+      cv.width = w;
+      cv.height = h;
+    }
+  }
+
+  let stoneClicks = 0;
+  let stoneSpreadTarget = 0;
+  let stoneSpread = 0;
+  let camScaleTarget = 1.02;
+  let camScale = 1.02;
+
+  function triggerStoneClick() {
+    stoneClicks = (stoneClicks + 1) % 4;
+    if (stoneClicks === 1) {
+      stageEl.classList.add("stone-phase-1");
+      stageEl.classList.remove("stone-transitioned");
+      camScaleTarget = 1.08;
+      stoneSpreadTarget = 0.16;
+      rocks.forEach(rk => { rk.pulse = 0.12; });
+    } else if (stoneClicks === 2) {
+      stageEl.classList.remove("stone-phase-1");
+      stageEl.classList.add("stone-transitioned");
+      camScaleTarget = 1.14;
+      stoneSpreadTarget = 1.0;
+      rocks.forEach(rk => { rk.pulse = 0.22; });
+      if (video) {
+        video.classList.add("active");
+        try { video.currentTime = 0; } catch {}
+        video.play().catch(() => {});
+      }
+    } else if (stoneClicks === 3) {
+      camScaleTarget = 1.09;
+      stoneSpreadTarget = 0.65;
+      rocks.forEach(rk => { rk.pulse = 0.1; });
+    } else {
+      stageEl.classList.remove("stone-phase-1", "stone-transitioned");
+      camScaleTarget = 1.02;
+      stoneSpreadTarget = 0.0;
+      rocks.forEach(rk => { rk.pulse = 0.1; });
+      if (video) {
+        setTimeout(() => {
+          if (stoneClicks === 0) {
+            video.classList.remove("active");
+            video.pause();
+          }
+        }, 700);
+      }
+    }
+  }
+
+  let activeRock = null;
+  let rockStartX = 0, rockStartY = 0, rockOrigX = 0, rockOrigY = 0, rockMoved = false;
+  let bgDownX = 0, bgDownY = 0, bgDownValid = false;
+
+  rocks.forEach(rk => {
+    rk.el.addEventListener("pointerdown", e => {
+      activeRock = rk;
+      rockStartX = e.clientX;
+      rockStartY = e.clientY;
+      rockOrigX = rk.dragX;
+      rockOrigY = rk.dragY;
+      rockMoved = false;
+      rk.el.classList.add("dragging");
+      if (rk.el.setPointerCapture) rk.el.setPointerCapture(e.pointerId);
+      e.stopPropagation();
+    });
+  });
+
+  let mx = 0, my = 0, sx = 0, sy = 0;
+
+  window.addEventListener("pointerdown", e => {
+    if (e.target && e.target.closest && e.target.closest(".auth-shell, .vault-shell, .ai-dock, .ai-drawer, nav, button, input, select, a, label")) {
+      bgDownValid = false;
+      return;
+    }
+    bgDownValid = true;
+    bgDownX = e.clientX;
+    bgDownY = e.clientY;
+  });
+
+  window.addEventListener("pointermove", e => {
+    mx = e.clientX / window.innerWidth - .5;
+    my = e.clientY / window.innerHeight - .5;
+    if (activeRock) {
+      const dx = e.clientX - rockStartX;
+      const dy = e.clientY - rockStartY;
+      activeRock.dragX = rockOrigX + dx;
+      activeRock.dragY = rockOrigY + dy;
+      if (Math.hypot(dx, dy) > 4) rockMoved = true;
+    }
+  }, { passive: true });
+
+  window.addEventListener("pointerup", e => {
+    if (activeRock) {
+      if (!rockMoved) {
+        triggerStoneClick();
+      }
+      activeRock.el.classList.remove("dragging");
+      activeRock = null;
+      bgDownValid = false;
+      return;
+    }
+    if (bgDownValid) {
+      bgDownValid = false;
+      if (Math.hypot(e.clientX - bgDownX, e.clientY - bgDownY) < 8) {
+        triggerStoneClick();
+      }
+    }
+  });
+
+  function tick() {
+    sx += (mx - sx) * .06;
+    sy += (my - sy) * .06;
+    stoneSpread += (stoneSpreadTarget - stoneSpread) * .06;
+    camScale += (camScaleTarget - camScale) * .06;
+
+    const camT = "translate3d(" + (-sx * 18) + "px," + (-sy * 12) + "px,0) scale(" + camScale.toFixed(4) + ")";
+    if (cam) cam.style.transform = camT;
+    if (camF) camF.style.transform = camT;
+
+    rocks.forEach(rk => {
+      rk.pulse *= 0.88;
+      const spreadX = rk.x * stoneSpread * 24;
+      const spreadY = rk.y * stoneSpread * 20;
+      const tx = "calc(" + (spreadX + sx * -24 * rk.d) + "vw + " + rk.dragX + "px)";
+      const ty = "calc(" + (spreadY + sy * -16 * rk.d) + "vh + " + rk.dragY + "px)";
+      const sc = 1 + rk.pulse + stoneSpread * 0.45 * rk.d;
+      rk.el.style.transform = "translate3d(" + tx + "," + ty + ",0) scale(" + sc.toFixed(4) + ")";
+      rk.el.style.opacity = String(Math.max(0.18, 1 - stoneSpread * 0.72));
+    });
+
+    requestAnimationFrame(tick);
+  }
+
+  sizeCanvas();
+  window.addEventListener("resize", sizeCanvas);
+  requestAnimationFrame(tick);
+
+  const API_BASE = (window.location.protocol === "file:" || (window.location.port && window.location.port !== "8000"))
+    ? "http://127.0.0.1:8000"
+    : "";
+  const TOKEN_KEY = "sdlc_auth_token";
+
+  const authView = document.getElementById("auth-view");
+  const vaultView = document.getElementById("vault-view");
+  const authForm = document.getElementById("auth-form");
+  const authModeButtons = document.querySelectorAll(".auth-mode-btn");
+  const authSubmit = document.getElementById("auth-submit");
+  const authStatus = document.getElementById("auth-status");
+  const usernameInput = document.getElementById("auth-username");
+  const passwordInput = document.getElementById("auth-password");
+  const togglePwBtn = document.getElementById("toggle-pw");
+  const demoBtn = document.getElementById("demo-btn");
+  const logoutBtn = document.getElementById("logout-btn");
+  const currentUserLabel = document.getElementById("current-user-label");
+
+  const dbDot = document.getElementById("db-dot");
+  const dbText = document.getElementById("db-text");
+  const tabButtons = document.querySelectorAll("#vault-view [data-tab]");
+  const tabPanels = document.querySelectorAll("#vault-view .tab-panel");
+  const filterButtons = document.querySelectorAll("#panel-vault [data-filter]");
+  const fileListEl = document.getElementById("file-list");
+  const vaultCountEl = document.getElementById("vault-count");
+
+  const scanReqDropzone = document.getElementById("scan-req-dropzone");
+  const scanReqFileInput = document.getElementById("scan-req-file");
+  const scanReqPreview = document.getElementById("scan-req-preview");
+  const scanReqSelect = document.getElementById("scan-req-select");
+  const scanProjDropzone = document.getElementById("scan-proj-dropzone");
+  const scanProjFilesInput = document.getElementById("scan-proj-files");
+  const scanProjPreview = document.getElementById("scan-proj-preview");
+  const scanProjStoredEl = document.getElementById("scan-proj-stored");
+  const scanStatusEl = document.getElementById("scan-status");
+  const runScanBtn = document.getElementById("run-scan-btn");
+  const downloadReportBtn = document.getElementById("download-report-btn");
+  const scanReportEl = document.getElementById("scan-report");
+
+  let authMode = "login";
+  let currentFilter = "all";
+  let isDemoMode = false;
+  let lastScanReport = null;
+  let queuedReqFile = null;
+  let queuedProjFiles = [];
+
+  async function parseJsonSafe(res) {
+    const text = await res.text();
+    if (!text) return {};
+    try {
+      return JSON.parse(text);
+    } catch {
+      return { detail: "Unexpected server response (HTTP " + res.status + ")." };
+    }
+  }
+
+  function getToken() {
+    return sessionStorage.getItem(TOKEN_KEY) || "";
+  }
+
+  function setToken(token) {
+    if (token) sessionStorage.setItem(TOKEN_KEY, token);
+    else sessionStorage.removeItem(TOKEN_KEY);
+  }
+
+  function apiFetch(path, options = {}) {
+    const headers = new Headers(options.headers || {});
+    const token = getToken();
+    if (token) headers.set("Authorization", "Bearer " + token);
+    return fetch(API_BASE + path, { ...options, headers, credentials: "include" });
+  }
+
+  function formatBytes(bytes) {
+    if (bytes < 1024) return bytes + " B";
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+    return (bytes / (1024 * 1024)).toFixed(2) + " MB";
+  }
+
+  function getExtension(filename) {
+    const idx = filename.lastIndexOf(".");
+    return idx === -1 ? "" : filename.slice(idx).toLowerCase();
+  }
+
+  function showAuthView() {
+    vaultView.classList.add("view-hidden");
+    logoutBtn.classList.add("view-hidden");
+    authView.classList.remove("view-hidden");
+    authStatus.textContent = "";
+    authStatus.className = "auth-status";
+    passwordInput.type = "password";
+    togglePwBtn.textContent = "Show";
+    lastScanReport = null;
+    queuedReqFile = null;
+    queuedProjFiles = [];
+    renderScanQueues();
+    scanReportEl.innerHTML = "";
+    scanReportEl.classList.add("view-hidden");
+    downloadReportBtn.classList.add("view-hidden");
+    scanStatusEl.className = "status";
+    scanStatusEl.textContent = "Drop your requirement doc (.pdf/.doc/.docx) and project files, then click Scan.";
+  }
+
+  function showVaultView(username, demo = false) {
+    isDemoMode = demo;
+    currentUserLabel.textContent = demo ? username + " (preview)" : username;
+    authView.classList.add("view-hidden");
+    vaultView.classList.remove("view-hidden");
+    logoutBtn.classList.remove("view-hidden");
+    checkHealth();
+    if (!demo) {
+      loadFiles();
+    } else {
+      vaultCountEl.textContent = "0";
+      fileListEl.innerHTML = "<div class=\"empty-state\">Preview mode active — start <code>app.py</code> and sign in to store files in MongoDB.</div>";
+    }
+  }
+
+  authModeButtons.forEach(btn => {
+    btn.addEventListener("click", () => {
+      authMode = btn.dataset.mode;
+      authModeButtons.forEach(b => {
+        const active = b === btn;
+        b.classList.toggle("active", active);
+        b.setAttribute("aria-selected", String(active));
+      });
+      authSubmit.textContent = authMode === "register" ? "Create Account" : "Sign In";
+      passwordInput.autocomplete = authMode === "register" ? "new-password" : "current-password";
+      authStatus.textContent = "";
+      authStatus.className = "auth-status";
+    });
+  });
+
+  togglePwBtn.addEventListener("click", () => {
+    const hidden = passwordInput.type === "password";
+    passwordInput.type = hidden ? "text" : "password";
+    togglePwBtn.textContent = hidden ? "Hide" : "Show";
+  });
+
+  authForm.addEventListener("submit", async e => {
+    e.preventDefault();
+    const username = usernameInput.value.trim();
+    const password = passwordInput.value;
+    if (username.length < 3 || password.length < 6) {
+      authStatus.className = "auth-status error";
+      authStatus.textContent = "Username must be 3+ chars and password 6+ chars.";
+      return;
+    }
+
+    authSubmit.disabled = true;
+    authStatus.className = "auth-status";
+    authStatus.textContent = authMode === "register" ? "Creating account..." : "Signing in...";
+
+    try {
+      const endpoint = authMode === "register" ? "/api/auth/register" : "/api/auth/login";
+      const res = await apiFetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, password })
+      });
+      const data = await parseJsonSafe(res);
+      if (!res.ok) throw new Error(data.detail || "Authentication failed.");
+      setToken(data.token || "");
+      passwordInput.value = "";
+      showVaultView(data.username, false);
+    } catch (err) {
+      authStatus.className = "auth-status error";
+      authStatus.textContent = err instanceof TypeError
+        ? "Backend not running. Start app.py or click Preview Scanner UI."
+        : (err.message || "Authentication failed.");
+    } finally {
+      authSubmit.disabled = false;
+    }
+  });
+
+  demoBtn.addEventListener("click", () => showVaultView("guest", true));
+
+  logoutBtn.addEventListener("click", async () => {
+    if (!isDemoMode) {
+      try { await apiFetch("/api/auth/logout", { method: "POST" }); } catch {}
+    }
+    setToken("");
+    isDemoMode = false;
+    showAuthView();
+  });
+
+  tabButtons.forEach(btn => {
+    btn.addEventListener("click", () => {
+      const tabName = btn.dataset.tab;
+      tabButtons.forEach(b => {
+        const active = b === btn;
+        b.classList.toggle("active", active);
+        b.setAttribute("aria-selected", String(active));
+      });
+      tabPanels.forEach(p => {
+        const match = p.id === "panel-" + tabName;
+        p.classList.toggle("active", match);
+        p.classList.toggle("view-hidden", !match);
+      });
+      if (tabName === "vault" && !isDemoMode) loadFiles();
+      else if (tabName === "scan" && !isDemoMode) syncScannerPickers();
+    });
+  });
+
+  async function checkHealth() {
+    try {
+      const res = await apiFetch("/api/health");
+      const data = await parseJsonSafe(res);
+      const ok = res.ok && data.mongodb === "connected";
+      dbDot.className = ok ? "db-dot connected" : "db-dot disconnected";
+      dbText.textContent = ok ? "MongoDB Connected" : "MongoDB Offline";
+    } catch {
+      dbDot.className = "db-dot disconnected";
+      dbText.textContent = "Backend Not Running";
+    }
+  }
+
+  function renderScanQueues() {
+    scanReqPreview.innerHTML = "";
+    if (queuedReqFile) {
+      const row = document.createElement("div");
+      row.className = "selected-item";
+      const info = document.createElement("span");
+      info.textContent = queuedReqFile.name + " (" + formatBytes(queuedReqFile.size) + ")";
+      const removeBtn = document.createElement("button");
+      removeBtn.type = "button";
+      removeBtn.className = "danger-btn";
+      removeBtn.textContent = "Remove";
+      removeBtn.addEventListener("click", () => {
+        queuedReqFile = null;
+        scanReqFileInput.value = "";
+        renderScanQueues();
+      });
+      row.append(info, removeBtn);
+      scanReqPreview.appendChild(row);
+    }
+
+    scanProjPreview.innerHTML = "";
+    queuedProjFiles.forEach((file, index) => {
+      const row = document.createElement("div");
+      row.className = "selected-item";
+      const info = document.createElement("span");
+      info.textContent = file.name + " (" + formatBytes(file.size) + ")";
+      const removeBtn = document.createElement("button");
+      removeBtn.type = "button";
+      removeBtn.className = "danger-btn";
+      removeBtn.textContent = "Remove";
+      removeBtn.addEventListener("click", () => {
+        queuedProjFiles.splice(index, 1);
+        renderScanQueues();
+      });
+      row.append(info, removeBtn);
+      scanProjPreview.appendChild(row);
+    });
+  }
+
+  function acceptScanReqFiles(fileList) {
+    const file = fileList[0];
+    if (!file) return;
+    const ext = getExtension(file.name);
+    if (![".pdf", ".doc", ".docx"].includes(ext)) {
+      scanStatusEl.className = "status error";
+      scanStatusEl.textContent = "Rejected '" + file.name + "': Requirement Box accepts .pdf, .doc, or .docx only.";
+      return;
+    }
+    queuedReqFile = file;
+    scanStatusEl.className = "status";
+    scanStatusEl.textContent = "Requirement doc '" + file.name + "' ready.";
+    renderScanQueues();
+  }
+
+  const ALLOWED_PROJ_EXTS = [".html", ".htm", ".cpp", ".cc", ".cxx", ".c", ".h", ".hpp", ".py", ".js", ".jsx", ".ts", ".tsx", ".css", ".scss", ".json", ".md", ".txt", ".sql", ".java", ".zip"];
+
+  function acceptScanProjFiles(fileList) {
+    const rejected = [];
+    for (const file of fileList) {
+      const ext = getExtension(file.name);
+      if (!ALLOWED_PROJ_EXTS.includes(ext)) {
+        rejected.push(file.name);
+        continue;
+      }
+      const exists = queuedProjFiles.some(q => q.name === file.name && q.size === file.size && q.lastModified === file.lastModified);
+      if (!exists) queuedProjFiles.push(file);
+    }
+    if (rejected.length > 0) {
+      scanStatusEl.className = "status error";
+      scanStatusEl.textContent = "Unsupported project file(s): " + rejected.join(", ");
+    } else if (queuedProjFiles.length > 0) {
+      scanStatusEl.className = "status";
+      scanStatusEl.textContent = queuedProjFiles.length + " project file(s) ready to scan.";
+    }
+    renderScanQueues();
+  }
+
+  function bindDropzone(zone, input, onFiles) {
+    zone.addEventListener("click", () => input.click());
+    zone.addEventListener("keydown", e => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        input.click();
+      }
+    });
+    input.addEventListener("change", e => {
+      onFiles(e.target.files);
+      input.value = "";
+    });
+    zone.addEventListener("dragover", e => {
+      e.preventDefault();
+      zone.classList.add("dragover");
+    });
+    zone.addEventListener("dragleave", () => zone.classList.remove("dragover"));
+    zone.addEventListener("drop", e => {
+      e.preventDefault();
+      zone.classList.remove("dragover");
+      onFiles(e.dataTransfer.files);
+    });
+  }
+
+  bindDropzone(scanReqDropzone, scanReqFileInput, acceptScanReqFiles);
+  bindDropzone(scanProjDropzone, scanProjFilesInput, acceptScanProjFiles);
+
+  function showVaultNotice(message) {
+    const existing = fileListEl.querySelector(".vault-notice");
+    if (existing) existing.remove();
+    const notice = document.createElement("div");
+    notice.className = "empty-state vault-notice";
+    notice.textContent = message;
+    fileListEl.prepend(notice);
+  }
+
+  async function downloadFile(fileId, filename) {
+    try {
+      const res = await apiFetch("/api/files/" + fileId);
+      if (res.status === 401) {
+        setToken("");
+        showAuthView();
+        return;
+      }
+      if (!res.ok) {
+        const errData = await parseJsonSafe(res);
+        throw new Error(errData.detail || "Download failed.");
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      showVaultNotice(err.message || "Could not download file.");
+    }
+  }
+
+  async function syncScannerPickers() {
+    if (isDemoMode) return;
+    try {
+      const res = await apiFetch("/api/files");
+      if (!res.ok) return;
+      const data = await parseJsonSafe(res);
+      const allFiles = data.files || [];
+
+      const prevReqId = scanReqSelect.value;
+      const checkedProjIds = new Set(Array.from(scanProjStoredEl.querySelectorAll("input[type='checkbox']:checked")).map(cb => cb.value));
+
+      const reqDocs = allFiles.filter(f => f.category === "docs");
+      scanReqSelect.innerHTML = "<option value=\"\">-- Select stored requirement doc --</option>";
+      for (const doc of reqDocs) {
+        const opt = document.createElement("option");
+        opt.value = doc.id;
+        opt.textContent = doc.filename + " (" + formatBytes(doc.size) + ")";
+        if (doc.id === prevReqId) opt.selected = true;
+        scanReqSelect.appendChild(opt);
+      }
+
+      const projFiles = allFiles.filter(f => f.category === "code");
+      scanProjStoredEl.innerHTML = "";
+      if (projFiles.length === 0) {
+        scanProjStoredEl.innerHTML = "<span style=\"color:#5a6c5f\">No stored project files yet.</span>";
+      } else {
+        for (const pf of projFiles) {
+          const label = document.createElement("label");
+          label.className = "stored-check-item";
+          const cb = document.createElement("input");
+          cb.type = "checkbox";
+          cb.value = pf.id;
+          cb.checked = checkedProjIds.has(pf.id);
+          const span = document.createElement("span");
+          span.textContent = pf.filename + " (" + formatBytes(pf.size) + ")";
+          label.append(cb, span);
+          scanProjStoredEl.appendChild(label);
+        }
+      }
+    } catch {}
+  }
+
+  async function loadFiles() {
+    if (isDemoMode) return;
+    try {
+      const query = currentFilter === "all" ? "" : "?category=" + encodeURIComponent(currentFilter);
+      const res = await apiFetch("/api/files" + query);
+      if (res.status === 401) {
+        setToken("");
+        showAuthView();
+        return;
+      }
+      const data = await parseJsonSafe(res);
+      if (!res.ok) throw new Error(data.detail || "Failed to load files");
+
+      vaultCountEl.textContent = String(data.total_count ?? data.files.length);
+      syncScannerPickers();
+      fileListEl.innerHTML = "";
+
+      if (data.files.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "empty-state";
+        empty.textContent = "No files stored in MongoDB for this filter yet.";
+        fileListEl.appendChild(empty);
+        return;
+      }
+
+      for (const file of data.files) {
+        const row = document.createElement("div");
+        row.className = "file-row";
+
+        const meta = document.createElement("div");
+        const nameEl = document.createElement("div");
+        nameEl.className = "file-name";
+        nameEl.textContent = file.filename;
+        const subEl = document.createElement("div");
+        subEl.className = "file-sub";
+        subEl.textContent = file.extension.toUpperCase() + " • " + formatBytes(file.size) + " • " + new Date(file.uploaded_at).toLocaleString();
+        meta.append(nameEl, subEl);
+
+        const actions = document.createElement("div");
+        actions.className = "file-actions";
+
+        const downloadBtn = document.createElement("button");
+        downloadBtn.type = "button";
+        downloadBtn.className = "pill-btn";
+        downloadBtn.textContent = "Download";
+        downloadBtn.addEventListener("click", () => downloadFile(file.id, file.filename));
+
+        const deleteBtn = document.createElement("button");
+        deleteBtn.type = "button";
+        deleteBtn.className = "danger-btn";
+        deleteBtn.textContent = "Delete";
+        deleteBtn.addEventListener("click", async () => {
+          deleteBtn.disabled = true;
+          try {
+            const delRes = await apiFetch("/api/files/" + file.id, { method: "DELETE" });
+            if (delRes.status === 401) {
+              setToken("");
+              showAuthView();
+              return;
+            }
+            if (!delRes.ok) {
+              const errData = await parseJsonSafe(delRes);
+              throw new Error(errData.detail || "Delete failed.");
+            }
+            await loadFiles();
+          } catch (err) {
+            deleteBtn.disabled = false;
+            showVaultNotice(err.message || "Could not delete file.");
+          }
+        });
+
+        actions.append(downloadBtn, deleteBtn);
+        row.append(meta, actions);
+        fileListEl.appendChild(row);
+      }
+    } catch {
+      fileListEl.innerHTML = "<div class=\"empty-state\">Start <code>app.py</code> and MongoDB to view stored files.</div>";
+    }
+  }
+
+  filterButtons.forEach(btn => {
+    btn.addEventListener("click", () => {
+      currentFilter = btn.dataset.filter;
+      filterButtons.forEach(b => b.classList.toggle("active", b === btn));
+      loadFiles();
+    });
+  });
+
+  document.getElementById("refresh-btn").addEventListener("click", () => {
+    checkHealth();
+    loadFiles();
+  });
+
+  function renderScanReport(report) {
+    lastScanReport = report;
+    const cov = report.coverage;
+    const qual = report.code_quality;
+
+    scanReportEl.innerHTML = "";
+    scanReportEl.classList.remove("view-hidden");
+    downloadReportBtn.classList.remove("view-hidden");
+
+    const kpiGrid = document.createElement("div");
+    kpiGrid.className = "report-kpi-grid";
+    const kpis = [
+      { label: "Requirement Coverage", value: cov.coverage_percent + "% (" + cov.present_count + "/" + cov.total_requirements + ")" },
+      { label: "Missing Requirements", value: String(cov.missing_count) },
+      { label: "Code Quality Score", value: qual.score + "/100 (Grade " + qual.grade + ")" },
+      { label: "Project Size", value: qual.total_lines + " lines / " + qual.total_files + " files" }
+    ];
+    for (const kpi of kpis) {
+      const card = document.createElement("div");
+      card.className = "kpi";
+      const lbl = document.createElement("div");
+      lbl.className = "kl";
+      lbl.textContent = kpi.label;
+      const val = document.createElement("div");
+      val.className = "kv";
+      val.style.fontSize = "19px";
+      val.textContent = kpi.value;
+      card.append(lbl, val);
+      kpiGrid.appendChild(card);
+    }
+    scanReportEl.appendChild(kpiGrid);
+
+    const presentSec = document.createElement("div");
+    presentSec.className = "report-section";
+    const presentH = document.createElement("h4");
+    presentH.textContent = "Present in Project (" + cov.present.length + ")";
+    const presentList = document.createElement("div");
+    presentList.className = "report-items";
+    if (cov.present.length === 0) {
+      presentList.innerHTML = "<div class=\"report-item\">No requirement items matched yet.</div>";
+    } else {
+      for (const item of cov.present) {
+        const row = document.createElement("div");
+        row.className = "report-item present";
+        const title = document.createElement("div");
+        title.innerHTML = "<strong>" + item.id + "</strong> (" + item.match_percent + "% match)";
+        const desc = document.createElement("div");
+        desc.textContent = item.text;
+        const meta = document.createElement("div");
+        meta.className = "file-sub";
+        meta.textContent = "Matched in: " + item.matched_files.join(", ") + " | Keywords: " + item.matched_keywords.join(", ");
+        row.append(title, desc, meta);
+        presentList.appendChild(row);
+      }
+    }
+    presentSec.append(presentH, presentList);
+    scanReportEl.appendChild(presentSec);
+
+    const missingSec = document.createElement("div");
+    missingSec.className = "report-section";
+    const missingH = document.createElement("h4");
+    missingH.textContent = "Missing from Project (" + cov.missing.length + ")";
+    const missingList = document.createElement("div");
+    missingList.className = "report-items";
+    if (cov.missing.length === 0) {
+      missingList.innerHTML = "<div class=\"report-item present\">All extracted requirements were detected in the project!</div>";
+    } else {
+      for (const item of cov.missing) {
+        const row = document.createElement("div");
+        row.className = "report-item missing";
+        const title = document.createElement("div");
+        title.innerHTML = "<strong>" + item.id + "</strong> (" + item.match_percent + "% match)";
+        const desc = document.createElement("div");
+        desc.textContent = item.text;
+        const meta = document.createElement("div");
+        meta.className = "file-sub";
+        meta.textContent = "Missing keywords: " + (item.missing_keywords.join(", ") || "none");
+        row.append(title, desc, meta);
+        missingList.appendChild(row);
+      }
+    }
+    missingSec.append(missingH, missingList);
+    scanReportEl.appendChild(missingSec);
+
+    const qualSec = document.createElement("div");
+    qualSec.className = "report-section";
+    const qualH = document.createElement("h4");
+    qualH.textContent = "Code Quality & Improvement Suggestions (Comments: " + qual.comment_ratio_percent + "%)";
+    const qualList = document.createElement("div");
+    qualList.className = "report-items";
+    for (const sug of qual.suggestions) {
+      const row = document.createElement("div");
+      row.className = "report-item";
+      const top = document.createElement("div");
+      const badge = document.createElement("span");
+      badge.className = "severity-badge sev-" + sug.severity;
+      badge.textContent = sug.severity;
+      const fileLabel = document.createElement("strong");
+      fileLabel.textContent = sug.file;
+      top.append(badge, fileLabel);
+
+      const issueEl = document.createElement("div");
+      issueEl.textContent = sug.issue;
+      const fixEl = document.createElement("div");
+      fixEl.className = "file-sub";
+      fixEl.textContent = "Suggestion: " + sug.suggestion;
+      row.append(top, issueEl, fixEl);
+      qualList.appendChild(row);
+    }
+    qualSec.append(qualH, qualList);
+    scanReportEl.appendChild(qualSec);
+  }
+
+  runScanBtn.addEventListener("click", async () => {
+    if (isDemoMode) {
+      scanStatusEl.className = "status error";
+      scanStatusEl.textContent = "Preview mode: start app.py and sign in to run the scanner.";
+      return;
+    }
+
+    const reqFile = queuedReqFile;
+    const reqId = scanReqSelect.value;
+    const projFiles = [...queuedProjFiles];
+    const projIds = Array.from(scanProjStoredEl.querySelectorAll("input[type='checkbox']:checked")).map(cb => cb.value);
+
+    if (!reqFile && !reqId) {
+      scanStatusEl.className = "status error";
+      scanStatusEl.textContent = "Please drop or select a requirement document (.pdf, .doc, .docx).";
+      return;
+    }
+    if (projFiles.length === 0 && projIds.length === 0) {
+      scanStatusEl.className = "status error";
+      scanStatusEl.textContent = "Please drop or select at least one project file.";
+      return;
+    }
+
+    runScanBtn.disabled = true;
+    scanStatusEl.className = "status";
+    scanStatusEl.textContent = "Saving to MongoDB, scanning requirements, and generating PDF report...";
+
+    const formData = new FormData();
+    if (reqFile) formData.append("requirement_file", reqFile);
+    else formData.append("requirement_file_id", reqId);
+    projFiles.forEach(f => formData.append("project_files", f));
+    if (projIds.length > 0) formData.append("project_file_ids", projIds.join(","));
+
+    try {
+      const res = await apiFetch("/api/scan", { method: "POST", body: formData });
+      if (res.status === 401) {
+        setToken("");
+        showAuthView();
+        return;
+      }
+      const data = await parseJsonSafe(res);
+      if (!res.ok) throw new Error(data.detail || "Scan failed.");
+      scanStatusEl.className = "status success";
+      scanStatusEl.textContent = "Scan complete for '" + data.requirement_file + "'. PDF report ready.";
+      queuedReqFile = null;
+      queuedProjFiles = [];
+      renderScanQueues();
+      renderScanReport(data);
+      await loadFiles();
+    } catch (err) {
+      scanStatusEl.className = "status error";
+      scanStatusEl.textContent = err.message || "Could not complete scan.";
+    } finally {
+      runScanBtn.disabled = false;
+    }
+  });
+
+  downloadReportBtn.addEventListener("click", async () => {
+    if (!lastScanReport || !lastScanReport.report_id) return;
+    downloadReportBtn.disabled = true;
+    try {
+      const res = await apiFetch("/api/reports/" + lastScanReport.report_id + "/pdf");
+      if (res.status === 401) {
+        setToken("");
+        showAuthView();
+        return;
+      }
+      if (!res.ok) {
+        const errData = await parseJsonSafe(res);
+        throw new Error(errData.detail || "Failed to generate PDF report.");
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "sdlc-scan-report.pdf";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      scanStatusEl.className = "status error";
+      scanStatusEl.textContent = err.message || "Could not download PDF report.";
+    } finally {
+      downloadReportBtn.disabled = false;
+    }
+  });
+
+  // Subtle Ambient Background Music Engine (with speech auto-ducking)
+  const bgmToggleBtn = document.getElementById("bgm-toggle-btn");
+  const bgmPreset = document.getElementById("bgm-preset");
+  const bgmVol = document.getElementById("bgm-vol");
+  const bgmPickBtn = document.getElementById("bgm-pick-btn");
+  const bgmFileInput = document.getElementById("bgm-file-input");
+  let bgmCtx = null;
+  let bgmMaster = null;
+  let bgmNodes = [];
+  let bgmTimer = null;
+  let bgmAudioEl = null;
+  let bgmCustomUrl = "";
+  let bgmOn = false;
+  let bgmDucked = false;
+
+  function getBgmTargetLevel() {
+    const raw = bgmVol ? Number(bgmVol.value || 26) / 100 : 0.26;
+    const base = Math.max(0, Math.min(1, raw));
+    return bgmDucked ? base * 0.22 : base;
+  }
+
+  function updateBgmGain() {
+    const lvl = getBgmTargetLevel();
+    if (bgmMaster && bgmCtx) {
+      bgmMaster.gain.setTargetAtTime(bgmOn ? (lvl * 0.14) : 0.0, bgmCtx.currentTime, 0.18);
+    }
+    if (bgmAudioEl) {
+      bgmAudioEl.volume = lvl;
+    }
+  }
+
+  function duckBgm(isDucked) {
+    bgmDucked = Boolean(isDucked);
+    updateBgmGain();
+  }
+
+  function stopBgmNodes() {
+    if (bgmTimer) {
+      clearInterval(bgmTimer);
+      bgmTimer = null;
+    }
+    for (let i = 0; i < bgmNodes.length; i++) {
+      const n = bgmNodes[i];
+      try { if (typeof n.stop === "function") n.stop(); } catch {}
+      try { if (typeof n.disconnect === "function") n.disconnect(); } catch {}
+    }
+    bgmNodes = [];
+    if (bgmAudioEl) {
+      try { bgmAudioEl.pause(); } catch {}
+    }
+  }
+
+  function buildPinkNoise(ctxRef) {
+    const sr = ctxRef.sampleRate || 44100;
+    const len = sr * 3;
+    const buf = ctxRef.createBuffer(1, len, sr);
+    const data = buf.getChannelData(0);
+    let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+    for (let i = 0; i < len; i++) {
+      const w = Math.random() * 2 - 1;
+      b0 = 0.99886 * b0 + w * 0.0555179;
+      b1 = 0.99332 * b1 + w * 0.0750759;
+      b2 = 0.96900 * b2 + w * 0.1538520;
+      b3 = 0.86650 * b3 + w * 0.3104856;
+      b4 = 0.55000 * b4 + w * 0.5329522;
+      b5 = -0.7616 * b5 - w * 0.0168980;
+      data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362) * 0.045;
+      b6 = w * 0.115926;
+    }
+    return buf;
+  }
+
+  function playSoftChime(ctxRef, dest, freq) {
+    if (!ctxRef || !dest) return;
+    const now = ctxRef.currentTime;
+    const osc = ctxRef.createOscillator();
+    const g = ctxRef.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(freq, now);
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.exponentialRampToValueAtTime(0.18, now + 0.08);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 2.8);
+    osc.connect(g);
+    g.connect(dest);
+    osc.start(now);
+    osc.stop(now + 2.9);
+  }
+
+  function startBgm() {
+    stopBgmNodes();
+    if (!bgmOn) return;
+    const mode = bgmPreset ? bgmPreset.value : "mist-pad";
+
+    if (mode === "custom") {
+      if (!bgmCustomUrl) {
+        if (bgmFileInput) bgmFileInput.click();
+        return;
+      }
+      if (!bgmAudioEl) {
+        bgmAudioEl = new Audio();
+        bgmAudioEl.loop = true;
+      }
+      if (bgmAudioEl.src !== bgmCustomUrl) bgmAudioEl.src = bgmCustomUrl;
+      bgmAudioEl.volume = getBgmTargetLevel();
+      bgmAudioEl.play().catch(() => {});
+      return;
+    }
+
+    try {
+      if (!bgmCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        bgmCtx = new AC();
+        bgmMaster = bgmCtx.createGain();
+        bgmMaster.gain.value = 0;
+        bgmMaster.connect(bgmCtx.destination);
+      }
+      if (bgmCtx.state === "suspended") bgmCtx.resume();
+
+      if (mode === "mist-pad") {
+        const lpf = bgmCtx.createBiquadFilter();
+        lpf.type = "lowpass";
+        lpf.frequency.value = 460;
+        const lfo = bgmCtx.createOscillator();
+        const lfoGain = bgmCtx.createGain();
+        lfo.frequency.value = 0.08;
+        lfoGain.gain.value = 180;
+        lfo.connect(lfoGain);
+        lfoGain.connect(lpf.frequency);
+        lpf.connect(bgmMaster);
+        lfo.start();
+        bgmNodes.push(lpf, lfo, lfoGain);
+
+        const chord = [130.81, 196.00, 246.94, 293.66, 329.63];
+        chord.forEach((f, idx) => {
+          const osc = bgmCtx.createOscillator();
+          osc.type = idx === 0 ? "triangle" : "sine";
+          osc.frequency.value = f;
+          osc.detune.value = (idx - 2) * 3.5;
+          osc.connect(lpf);
+          osc.start();
+          bgmNodes.push(osc);
+        });
+      } else if (mode === "zen-chimes") {
+        const lpf = bgmCtx.createBiquadFilter();
+        lpf.type = "lowpass";
+        lpf.frequency.value = 900;
+        lpf.connect(bgmMaster);
+        bgmNodes.push(lpf);
+
+        const baseOsc = bgmCtx.createOscillator();
+        const baseGain = bgmCtx.createGain();
+        baseOsc.type = "sine";
+        baseOsc.frequency.value = 130.81;
+        baseGain.gain.value = 0.35;
+        baseOsc.connect(baseGain);
+        baseGain.connect(lpf);
+        baseOsc.start();
+        bgmNodes.push(baseOsc, baseGain);
+
+        const notes = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25];
+        playSoftChime(bgmCtx, lpf, notes[0]);
+        bgmTimer = setInterval(() => {
+          if (bgmOn && bgmCtx) {
+            const pick = notes[Math.floor(Math.random() * notes.length)];
+            playSoftChime(bgmCtx, lpf, pick);
+          }
+        }, 2300);
+      } else if (mode === "soft-rain") {
+        const src = bgmCtx.createBufferSource();
+        src.buffer = buildPinkNoise(bgmCtx);
+        src.loop = true;
+        const lpf = bgmCtx.createBiquadFilter();
+        lpf.type = "lowpass";
+        lpf.frequency.value = 820;
+        src.connect(lpf);
+        lpf.connect(bgmMaster);
+        src.start();
+        bgmNodes.push(src, lpf);
+      }
+      updateBgmGain();
+    } catch {}
+  }
+
+  function setBgmState(nextOn) {
+    bgmOn = Boolean(nextOn);
+    if (bgmToggleBtn) {
+      bgmToggleBtn.classList.toggle("on", bgmOn);
+      bgmToggleBtn.setAttribute("aria-pressed", String(bgmOn));
+      bgmToggleBtn.textContent = bgmOn ? "Music: On" : "Music: Off";
+    }
+    if (bgmOn) startBgm();
+    else {
+      stopBgmNodes();
+      updateBgmGain();
+    }
+  }
+
+  if (bgmToggleBtn) {
+    bgmToggleBtn.addEventListener("click", () => setBgmState(!bgmOn));
+  }
+  if (bgmPreset) {
+    bgmPreset.addEventListener("change", () => {
+      const isCustom = bgmPreset.value === "custom";
+      if (bgmPickBtn) bgmPickBtn.style.display = isCustom ? "inline-flex" : "none";
+      if (isCustom && !bgmCustomUrl && bgmFileInput) {
+        bgmFileInput.click();
+        return;
+      }
+      if (bgmOn) startBgm();
+    });
+  }
+  if (bgmPickBtn && bgmFileInput) {
+    bgmPickBtn.addEventListener("click", () => bgmFileInput.click());
+  }
+  if (bgmFileInput) {
+    bgmFileInput.addEventListener("change", e => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      if (bgmCustomUrl) {
+        try { URL.revokeObjectURL(bgmCustomUrl); } catch {}
+      }
+      bgmCustomUrl = URL.createObjectURL(file);
+      if (bgmPreset) bgmPreset.value = "custom";
+      if (bgmPickBtn) {
+        bgmPickBtn.style.display = "inline-flex";
+        bgmPickBtn.textContent = file.name.length > 10 ? (file.name.slice(0, 8) + "..") : file.name;
+      }
+      setBgmState(true);
+    });
+  }
+  if (bgmVol) bgmVol.addEventListener("input", updateBgmGain);
+
+  // Innovative Gemini Orb & Voice/Chat Assistant
+  const aiOpenBtn = document.getElementById("ai-open-btn");
+  const aiOrb = document.getElementById("ai-orb");
+  const aiDrawerOrb = document.getElementById("ai-drawer-orb");
+  const aiWave = document.getElementById("ai-wave");
+  const dockMicBtn = document.getElementById("dock-mic-btn");
+  const aiDrawer = document.getElementById("ai-drawer");
+  const aiDock = document.getElementById("ai-dock");
+  const aiDockGrip = document.getElementById("ai-dock-grip");
+  const aiDrawerHead = document.getElementById("ai-drawer-head");
+  const aiDrawerGrip = document.getElementById("ai-drawer-grip");
+  let aiOpenWasDragged = false;
+
+  function makeMovable(el, handleEl, opts) {
+    if (!el || !handleEl) return;
+    const storageKey = opts && opts.storageKey ? opts.storageKey : "";
+    const ignoreSel = opts && opts.ignoreSel ? opts.ignoreSel : "button, input, select, textarea, a, label";
+    const gripEl = opts && opts.gripEl ? opts.gripEl : null;
+    const onDragFlag = opts && opts.onDragFlag ? opts.onDragFlag : null;
+
+    function clampAndApply(x, y, persist) {
+      const rect = el.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const maxX = Math.max(8, window.innerWidth - rect.width - 8);
+      const maxY = Math.max(8, window.innerHeight - rect.height - 8);
+      const cx = Math.min(Math.max(8, x), maxX);
+      const cy = Math.min(Math.max(8, y), maxY);
+      el.classList.add("moved");
+      el.style.left = Math.round(cx) + "px";
+      el.style.top = Math.round(cy) + "px";
+      if (persist && storageKey) {
+        try { localStorage.setItem(storageKey, JSON.stringify({ x: Math.round(cx), y: Math.round(cy) })); } catch {}
+      }
+    }
+
+    function restoreSaved() {
+      if (!storageKey) return;
+      try {
+        const raw = localStorage.getItem(storageKey);
+        if (!raw) return;
+        const pos = JSON.parse(raw);
+        if (typeof pos.x === "number" && typeof pos.y === "number") {
+          el.classList.add("moved");
+          el.style.left = pos.x + "px";
+          el.style.top = pos.y + "px";
+          requestAnimationFrame(() => clampAndApply(pos.x, pos.y, false));
+        }
+      } catch {}
+    }
+
+    function resetPos() {
+      el.classList.remove("moved");
+      el.style.left = "";
+      el.style.top = "";
+      if (storageKey) {
+        try { localStorage.removeItem(storageKey); } catch {}
+      }
+    }
+
+    restoreSaved();
+
+    let dragging = false;
+    let moved = false;
+    let activePointerId = null;
+    let startX = 0, startY = 0, origX = 0, origY = 0;
+
+    handleEl.addEventListener("pointerdown", e => {
+      if (e.button !== undefined && e.button !== 0) return;
+      if (ignoreSel && e.target && e.target.closest && e.target.closest(ignoreSel)) return;
+      const rect = el.getBoundingClientRect();
+      dragging = true;
+      moved = false;
+      activePointerId = e.pointerId;
+      startX = e.clientX;
+      startY = e.clientY;
+      origX = rect.left;
+      origY = rect.top;
+      e.stopPropagation();
+    });
+
+    window.addEventListener("pointermove", e => {
+      if (!dragging) return;
+      const dx = e.clientX - startX;
+      const dy = e.clientY - startY;
+      if (!moved && Math.hypot(dx, dy) > 4) {
+        moved = true;
+        el.classList.add("dragging");
+        handleEl.classList.add("dragging");
+        if (handleEl.setPointerCapture && activePointerId !== null) {
+          try { handleEl.setPointerCapture(activePointerId); } catch {}
+        }
+        if (onDragFlag) onDragFlag(true);
+      }
+      if (moved) {
+        clampAndApply(origX + dx, origY + dy, true);
+      }
+    });
+
+    function endDrag() {
+      if (!dragging) return;
+      dragging = false;
+      activePointerId = null;
+      el.classList.remove("dragging");
+      handleEl.classList.remove("dragging");
+      if (moved && onDragFlag) {
+        setTimeout(() => onDragFlag(false), 60);
+      }
+    }
+
+    window.addEventListener("pointerup", endDrag);
+    window.addEventListener("pointercancel", endDrag);
+    window.addEventListener("resize", () => {
+      if (el.classList.contains("moved")) {
+        const r = el.getBoundingClientRect();
+        clampAndApply(r.left, r.top, false);
+      }
+    });
+    if (gripEl) {
+      gripEl.addEventListener("dblclick", e => {
+        e.stopPropagation();
+        resetPos();
+      });
+    }
+    return { clampCurrent: () => { if (el.classList.contains("moved")) { const r = el.getBoundingClientRect(); clampAndApply(r.left, r.top, false); } } };
+  }
+
+  makeMovable(aiDock, aiDock, {
+    storageKey: "sdlc_ai_dock_pos",
+    ignoreSel: "#dock-mic-btn, #bgm-preset, #bgm-pick-btn, #bgm-file-input, #bgm-vol, #bgm-toggle-btn, input, select",
+    gripEl: aiDockGrip,
+    onDragFlag: val => { aiOpenWasDragged = val; }
+  });
+  const drawerMover = makeMovable(aiDrawer, aiDrawerHead, {
+    storageKey: "sdlc_ai_drawer_pos",
+    ignoreSel: "button, input, select, textarea, a, label",
+    gripEl: aiDrawerGrip
+  });
+  const aiCloseBtn = document.getElementById("ai-close-btn");
+  const aiStopBtn = document.getElementById("ai-stop-btn");
+  const aiAutoSpeakBtn = document.getElementById("ai-auto-speak-btn");
+  const aiKeyToggleBtn = document.getElementById("ai-key-toggle-btn");
+  const aiKeyBar = document.getElementById("ai-key-bar");
+  const aiKeyInput = document.getElementById("ai-key-input");
+  const aiKeySaveBtn = document.getElementById("ai-key-save-btn");
+  const aiKeyClearBtn = document.getElementById("ai-key-clear-btn");
+  const aiProviderTag = document.getElementById("ai-provider-tag");
+  const aiMessages = document.getElementById("ai-messages");
+  const aiForm = document.getElementById("ai-form");
+  const aiInput = document.getElementById("ai-input");
+  const aiMicBtn = document.getElementById("ai-mic-btn");
+  const GEMINI_STORAGE_KEY = "sdlc_gemini_api_key";
+  let savedGeminiKey = localStorage.getItem(GEMINI_STORAGE_KEY) || "";
+  if (aiKeyInput && savedGeminiKey) aiKeyInput.value = savedGeminiKey;
+  let aiAutoSpeak = true;
+  let aiHistory = [];
+  let recognition = null;
+  let isListening = false;
+
+  function setVisualizerState(mode) {
+    const active = mode === "speaking" || mode === "thinking";
+    if (aiWave) aiWave.classList.toggle("anim", active);
+    if (aiOrb) {
+      aiOrb.classList.toggle("active", active);
+      aiOrb.classList.toggle("listening", mode === "listening");
+    }
+    if (aiDrawerOrb) {
+      aiDrawerOrb.classList.toggle("active", active);
+      aiDrawerOrb.classList.toggle("listening", mode === "listening");
+    }
+  }
+
+  function stopSpeaking() {
+    if (window.speechSynthesis) window.speechSynthesis.cancel();
+    duckBgm(false);
+    setVisualizerState("idle");
+  }
+
+  function speakReply(text) {
+    if (!window.speechSynthesis || !text) return;
+    stopSpeaking();
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.rate = 1.0;
+    utter.pitch = 1.0;
+    utter.onstart = () => {
+      duckBgm(true);
+      setVisualizerState("speaking");
+    };
+    utter.onend = () => {
+      duckBgm(false);
+      setVisualizerState("idle");
+    };
+    utter.onerror = () => {
+      duckBgm(false);
+      setVisualizerState("idle");
+    };
+    window.speechSynthesis.speak(utter);
+  }
+
+  function executeAgentAction(action) {
+    if (!action) return;
+    if (action === "open_preview") {
+      demoBtn.click();
+    } else if (action === "tab_scan") {
+      const scanTab = document.querySelector("#vault-view [data-tab='scan']");
+      if (scanTab) scanTab.click();
+    } else if (action === "tab_files") {
+      const fileTab = document.querySelector("#vault-view [data-tab='vault']");
+      if (fileTab) fileTab.click();
+    } else if (action === "run_scan") {
+      runScanBtn.click();
+    } else if (action === "download_pdf") {
+      downloadReportBtn.click();
+    } else if (action === "stone_transition") {
+      triggerStoneClick();
+      triggerStoneClick();
+    } else if (action === "auth_register") {
+      const regBtn = document.querySelector(".auth-mode-btn[data-mode='register']");
+      if (regBtn) regBtn.click();
+    } else if (action === "auth_login") {
+      const logBtn = document.querySelector(".auth-mode-btn[data-mode='login']");
+      if (logBtn) logBtn.click();
+    } else if (action === "sign_out") {
+      if (!logoutBtn.classList.contains("view-hidden")) logoutBtn.click();
+    }
+  }
+
+  function appendAiBubble(role, text, speechText) {
+    if (!aiMessages) return;
+    const wrap = document.createElement("div");
+    wrap.className = "ai-msg " + (role === "user" ? "user" : "bot");
+    const body = document.createElement("div");
+    body.textContent = text;
+    wrap.appendChild(body);
+    if (role !== "user") {
+      const foot = document.createElement("div");
+      foot.className = "ai-msg-foot";
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "ai-mini-btn";
+      btn.textContent = "Speak";
+      btn.addEventListener("click", () => speakReply(speechText || text));
+      foot.appendChild(btn);
+      wrap.appendChild(foot);
+    }
+    aiMessages.appendChild(wrap);
+    aiMessages.scrollTop = aiMessages.scrollHeight;
+  }
+
+  async function askGeminiAgent(rawText) {
+    const q = (rawText || "").trim();
+    if (!q) return;
+    if (aiDrawer && !aiDrawer.classList.contains("open")) aiDrawer.classList.add("open");
+    appendAiBubble("user", q);
+    if (aiInput) aiInput.value = "";
+    aiHistory.push({ role: "user", text: q });
+    if (aiProviderTag) aiProviderTag.textContent = "Gemini thinking...";
+    setVisualizerState("thinking");
+
+    try {
+      const res = await apiFetch("/api/agent/ask", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          question: q,
+          report_id: lastScanReport ? lastScanReport.report_id : null,
+          history: aiHistory.slice(-8),
+          api_key: savedGeminiKey || null
+        })
+      });
+      const data = await parseJsonSafe(res);
+      if (!res.ok) throw new Error(data.detail || ("HTTP " + res.status));
+      const ans = data.answer || "No reply returned.";
+      const speechOut = data.speech_text || ans;
+      if (aiProviderTag) aiProviderTag.textContent = "Gemini · " + (data.model || "3.5-flash-lite");
+      aiHistory.push({ role: "assistant", text: ans });
+      appendAiBubble("assistant", ans, speechOut);
+      if (data.action) executeAgentAction(data.action);
+      if (aiAutoSpeak) speakReply(speechOut);
+      else setVisualizerState("idle");
+    } catch (err) {
+      const errMsg = err.message || "Request failed.";
+      if (aiKeyBar && (errMsg.indexOf("API key") !== -1 || errMsg.indexOf("400") !== -1)) {
+        aiKeyBar.classList.add("open");
+      }
+      if (aiProviderTag) aiProviderTag.textContent = "Gemini Error";
+      appendAiBubble("assistant", errMsg, errMsg);
+      if (aiAutoSpeak) speakReply(errMsg);
+      else setVisualizerState("idle");
+    }
+  }
+
+  document.querySelectorAll("#ai-chips .ai-chip").forEach(chip => {
+    chip.addEventListener("click", () => askGeminiAgent(chip.dataset.cmd || chip.textContent));
+  });
+
+  if (aiKeyToggleBtn && aiKeyBar) {
+    aiKeyToggleBtn.addEventListener("click", () => {
+      aiKeyBar.classList.toggle("open");
+      if (aiKeyBar.classList.contains("open") && aiKeyInput) aiKeyInput.focus();
+    });
+  }
+  if (aiKeySaveBtn && aiKeyInput) {
+    aiKeySaveBtn.addEventListener("click", () => {
+      savedGeminiKey = aiKeyInput.value.trim();
+      if (savedGeminiKey) {
+        localStorage.setItem(GEMINI_STORAGE_KEY, savedGeminiKey);
+        if (aiProviderTag) aiProviderTag.textContent = "API Key Saved";
+        if (aiKeyBar) aiKeyBar.classList.remove("open");
+        appendAiBubble("assistant", "Gemini API key saved in this browser. Ask me anything!");
+      }
+    });
+  }
+  if (aiKeyClearBtn && aiKeyInput) {
+    aiKeyClearBtn.addEventListener("click", () => {
+      savedGeminiKey = "";
+      aiKeyInput.value = "";
+      localStorage.removeItem(GEMINI_STORAGE_KEY);
+      if (aiProviderTag) aiProviderTag.textContent = "Key Cleared";
+    });
+  }
+
+  if (aiOpenBtn && aiDrawer) {
+    aiOpenBtn.addEventListener("click", () => {
+      if (aiOpenWasDragged) return;
+      aiDrawer.classList.toggle("open");
+      if (aiDrawer.classList.contains("open")) {
+        if (drawerMover) requestAnimationFrame(drawerMover.clampCurrent);
+        if (aiInput) aiInput.focus();
+      }
+    });
+  }
+  if (aiCloseBtn && aiDrawer) {
+    aiCloseBtn.addEventListener("click", () => aiDrawer.classList.remove("open"));
+  }
+  if (aiStopBtn) aiStopBtn.addEventListener("click", stopSpeaking);
+  if (aiAutoSpeakBtn) {
+    aiAutoSpeakBtn.addEventListener("click", () => {
+      aiAutoSpeak = !aiAutoSpeak;
+      aiAutoSpeakBtn.textContent = aiAutoSpeak ? "Speak: On" : "Speak: Off";
+      if (!aiAutoSpeak) stopSpeaking();
+    });
+  }
+  if (aiForm) {
+    aiForm.addEventListener("submit", e => {
+      e.preventDefault();
+      askGeminiAgent(aiInput ? aiInput.value : "");
+    });
+  }
+
+  function toggleVoiceMic() {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) {
+      if (aiDrawer) aiDrawer.classList.add("open");
+      appendAiBubble("assistant", "Voice input requires Chrome or Edge. Please type your message below.");
+      return;
+    }
+    if (isListening && recognition) {
+      recognition.stop();
+      return;
+    }
+    stopSpeaking();
+    recognition = new SR();
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+    isListening = true;
+    setVisualizerState("listening");
+    [aiMicBtn, dockMicBtn].forEach(b => {
+      if (b) {
+        b.classList.add("listening");
+        b.textContent = "Listening...";
+      }
+    });
+    recognition.onresult = ev => {
+      const spoken = ev.results && ev.results[0] && ev.results[0][0] ? ev.results[0][0].transcript : "";
+      if (spoken) askGeminiAgent(spoken);
+    };
+    recognition.onerror = ev => {
+      if (aiDrawer) aiDrawer.classList.add("open");
+      appendAiBubble("assistant", "Microphone error: " + (ev.error || "could not capture audio") + ".");
+    };
+    recognition.onend = () => {
+      isListening = false;
+      setVisualizerState("idle");
+      [aiMicBtn, dockMicBtn].forEach(b => {
+        if (b) {
+          b.classList.remove("listening");
+          b.textContent = "Mic";
+        }
+      });
+    };
+    recognition.start();
+  }
+
+  if (aiMicBtn) aiMicBtn.addEventListener("click", toggleVoiceMic);
+  if (dockMicBtn) dockMicBtn.addEventListener("click", toggleVoiceMic);
+
+  async function bootstrap() {
+    await checkHealth();
+    try {
+      const res = await apiFetch("/api/auth/me");
+      if (res.ok) {
+        const data = await parseJsonSafe(res);
+        if (data.username) {
+          showVaultView(data.username, false);
+          return;
+        }
+      }
+    } catch {}
+    showAuthView();
+  }
+
+  bootstrap();
+})();
+</script>
+</body>
+</html>
