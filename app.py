@@ -52,10 +52,13 @@ sessions_col = db["sessions"]
 reports_col = db["scan_reports"]
 uploads_col = db["user_uploads"]
 
+_extra_origins = [o.strip() for o in os.getenv("CORS_ALLOW_ORIGINS", "").split(",") if o.strip()]
+
 app = FastAPI(title="SDLC File Vault")
 app.add_middleware(
     CORSMiddleware,
-    allow_origin_regex=r"^(https?://(localhost|127\.0\.0\.1)(:\d+)?|null)$",
+    allow_origins=_extra_origins,
+    allow_origin_regex=r"^(https?://(localhost|127\.0\.0\.1)(:\d+)?|https://[a-zA-Z0-9.-]+\.netlify\.app|null)$",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -698,4 +701,7 @@ def ask_voice_agent(
 if __name__ == "__main__":
     import uvicorn
 
-    uvicorn.run("app:app", host="127.0.0.1", port=8000, reload=True)
+    host = os.getenv("HOST", "127.0.0.1")
+    port = int(os.getenv("PORT", "8000"))
+    reload_flag = os.getenv("UVICORN_RELOAD", "1") == "1"
+    uvicorn.run("app:app", host=host, port=port, reload=reload_flag)

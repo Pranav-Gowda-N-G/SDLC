@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="sdlc-api-base" content="">
 <title>SDLC Compliance Solution</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -455,11 +456,17 @@ nav.nav>*{pointer-events:auto}
     <span class="chip">SDLC Intelligence</span>
     <h1>SDLC Compliance Solution</h1>
     <div class="workspace-meta">
-      <div class="db-pill">
+      <div class="db-pill" id="db-pill" title="Click to configure backend URL">
         <span class="db-dot" id="db-dot"></span>
         <span id="db-text">Checking MongoDB...</span>
       </div>
+      <button class="pill-btn view-hidden" id="backend-url-btn" type="button">Connect Backend</button>
       <button class="pill-btn view-hidden" id="logout-btn" type="button">Sign Out (<span id="current-user-label">guest</span>)</button>
+    </div>
+    <div class="ai-key-bar" id="backend-url-bar" style="max-width:460px;margin:10px auto 0;border-radius:14px;background:rgba(255,255,255,.88);border:1px solid rgba(16,41,26,.14);padding:8px 10px">
+      <input class="auth-input" id="backend-url-input" type="url" placeholder="Backend URL (e.g. https://your-app.onrender.com)" autocomplete="off">
+      <button type="button" class="lime-btn" id="backend-url-save-btn" style="padding:7px 12px;font-size:10px">Connect</button>
+      <button type="button" class="ai-mini-btn" id="backend-url-reset-btn">Reset</button>
     </div>
   </div>
 
@@ -742,7 +749,7 @@ nav.nav>*{pointer-events:auto}
   let mx = 0, my = 0, sx = 0, sy = 0;
 
   window.addEventListener("pointerdown", e => {
-    if (e.target && e.target.closest && e.target.closest(".auth-shell, .vault-shell, .ai-dock, .ai-drawer, nav, button, input, select, a, label")) {
+    if (e.target && e.target.closest && e.target.closest(".auth-shell, .vault-shell, .ai-dock, .ai-drawer, #backend-url-bar, nav, button, input, select, a, label")) {
       bgDownValid = false;
       return;
     }
@@ -809,9 +816,30 @@ nav.nav>*{pointer-events:auto}
   window.addEventListener("resize", sizeCanvas);
   requestAnimationFrame(tick);
 
-  const API_BASE = (window.location.protocol === "file:" || (window.location.port && window.location.port !== "8000"))
-    ? "http://127.0.0.1:8000"
-    : "";
+  const API_STORAGE_KEY = "sdlc_api_base";
+  const urlParams = new URLSearchParams(window.location.search);
+  const queryApi = urlParams.get("api");
+  if (queryApi !== null) {
+    const cleanQueryApi = queryApi.trim().replace(/\/+$/, "");
+    if (!cleanQueryApi || cleanQueryApi === "clear" || cleanQueryApi === "reset") {
+      try { localStorage.removeItem(API_STORAGE_KEY); } catch {}
+    } else if (/^https?:\/\//i.test(cleanQueryApi)) {
+      try { localStorage.setItem(API_STORAGE_KEY, cleanQueryApi); } catch {}
+    }
+  }
+  function resolveApiBase() {
+    let saved = "";
+    try { saved = (localStorage.getItem(API_STORAGE_KEY) || "").trim().replace(/\/+$/, ""); } catch {}
+    if (saved) return saved;
+    const metaEl = document.querySelector("meta[name='sdlc-api-base']");
+    const metaVal = metaEl ? (metaEl.getAttribute("content") || "").trim().replace(/\/+$/, "") : "";
+    if (metaVal) return metaVal;
+    if (window.location.protocol === "file:" || (window.location.port && window.location.port !== "8000")) {
+      return "http://127.0.0.1:8000";
+    }
+    return "";
+  }
+  let API_BASE = resolveApiBase();
   const TOKEN_KEY = "sdlc_auth_token";
 
   const authView = document.getElementById("auth-view");
@@ -829,6 +857,12 @@ nav.nav>*{pointer-events:auto}
 
   const dbDot = document.getElementById("db-dot");
   const dbText = document.getElementById("db-text");
+  const backendUrlBtn = document.getElementById("backend-url-btn");
+  const backendUrlBar = document.getElementById("backend-url-bar");
+  const backendUrlInput = document.getElementById("backend-url-input");
+  const backendUrlSaveBtn = document.getElementById("backend-url-save-btn");
+  const backendUrlResetBtn = document.getElementById("backend-url-reset-btn");
+  if (backendUrlInput && API_BASE) backendUrlInput.value = API_BASE;
   const tabButtons = document.querySelectorAll("#vault-view [data-tab]");
   const tabPanels = document.querySelectorAll("#vault-view .tab-panel");
   const filterButtons = document.querySelectorAll("#panel-vault [data-filter]");
@@ -1016,13 +1050,54 @@ nav.nav>*{pointer-events:auto}
     try {
       const res = await apiFetch("/api/health");
       const data = await parseJsonSafe(res);
-      const ok = res.ok && data.mongodb === "connected";
+      if (!res.ok || typeof data.mongodb !== "string") {
+        dbDot.className = "db-dot disconnected";
+        dbText.textContent = "Backend Not Connected";
+        if (backendUrlBtn) backendUrlBtn.classList.remove("view-hidden");
+        return;
+      }
+      const ok = data.mongodb === "connected";
       dbDot.className = ok ? "db-dot connected" : "db-dot disconnected";
       dbText.textContent = ok ? "MongoDB Connected" : "MongoDB Offline";
+      if (backendUrlBtn) backendUrlBtn.classList.add("view-hidden");
     } catch {
       dbDot.className = "db-dot disconnected";
-      dbText.textContent = "Backend Not Running";
+      dbText.textContent = "Backend Not Connected";
+      if (backendUrlBtn) backendUrlBtn.classList.remove("view-hidden");
     }
+  }
+
+  if (backendUrlBtn && backendUrlBar) {
+    backendUrlBtn.addEventListener("click", () => {
+      backendUrlBar.classList.toggle("open");
+      if (backendUrlBar.classList.contains("open") && backendUrlInput) {
+        backendUrlInput.value = API_BASE;
+        backendUrlInput.focus();
+      }
+    });
+  }
+  if (backendUrlSaveBtn && backendUrlInput) {
+    backendUrlSaveBtn.addEventListener("click", async () => {
+      const nextUrl = backendUrlInput.value.trim().replace(/\/+$/, "");
+      if (!nextUrl || !/^https?:\/\//i.test(nextUrl)) {
+        authStatus.className = "auth-status err";
+        authStatus.textContent = "Enter a valid backend URL starting with https:// or http://";
+        return;
+      }
+      try { localStorage.setItem(API_STORAGE_KEY, nextUrl); } catch {}
+      API_BASE = nextUrl;
+      backendUrlBar.classList.remove("open");
+      await checkHealth();
+    });
+  }
+  if (backendUrlResetBtn) {
+    backendUrlResetBtn.addEventListener("click", async () => {
+      try { localStorage.removeItem(API_STORAGE_KEY); } catch {}
+      API_BASE = resolveApiBase();
+      if (backendUrlInput) backendUrlInput.value = API_BASE;
+      backendUrlBar.classList.remove("open");
+      await checkHealth();
+    });
   }
 
   function renderScanQueues() {
